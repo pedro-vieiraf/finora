@@ -2,7 +2,7 @@
   "expo": {
     "name": "Finora",
     "slug": "finora",
-    "version": "2.2.1",
+    "version": "2.2.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "finora",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.pedrovieiraf.finora",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

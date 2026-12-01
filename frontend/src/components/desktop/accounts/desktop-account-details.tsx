@@ -40,7 +40,7 @@ import { TransactionFormModal } from '@/components/transactions/transaction-form
 import { useAccounts, type Account } from '@/contexts/accounts-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
-import { useTransactions } from '@/contexts/transactions-context';
+import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import {
   deactivateAccount as deactivateAccountRequest,
@@ -253,7 +253,7 @@ export function DesktopAccountDetails() {
     error: transactionsError,
     refreshTransactions,
     deleteTransaction,
-  } = useTransactions();
+  } = useOperationalTransactions();
   const { showToast } = useFeedback();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 

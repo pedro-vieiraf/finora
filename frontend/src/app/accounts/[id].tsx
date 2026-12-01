@@ -19,11 +19,9 @@ import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { DesktopAccountDetails } from '@/components/desktop/accounts/desktop-account-details';
 import { useAccounts, type Account } from '@/contexts/accounts-context';
 import { usePrivacy } from '@/contexts/privacy-context';
-import {
-  useTransactions,
-  type Transaction,
-} from '@/contexts/transactions-context';
+import type { Transaction } from '@/contexts/transactions-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
+import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import { maskMoney } from '@/utils/privacy';
 import { compareTransactionsByTimestampDescending } from '@/utils/transaction-sort';
@@ -230,7 +228,7 @@ function AccountDetailsMobileScreen() {
     loading: transactionsLoading,
     error: transactionsError,
     refreshTransactions,
-  } = useTransactions();
+  } = useOperationalTransactions();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);

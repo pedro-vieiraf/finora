@@ -27,10 +27,12 @@ test('oculta somente aplicações e resgates automáticos importados do Banrisul
     transaction('outro-banco', { accountId: 'nubank' }),
     transaction('investimento-manual', { description: 'Aplicação CDB' }),
     transaction('compra', { description: 'Pix mercado', customDescription: 'APLICAÇÃO AUTOMÁTICA CDB' }),
+    transaction('pix-com-texto-parecido', { description: 'PIX | APLICACAO AUTOMATICA CDB' }),
+    transaction('pix-recebido', { type: 'INCOME', description: 'RESGATE CDB AUTOMATICO | PIX' }),
     transaction('transferencia', { type: 'TRANSFER' }),
   ];
   assert.deepEqual(filterOperationalTransactions(transactions, accounts).map(({ id }) => id),
-    ['manual', 'outro-banco', 'investimento-manual', 'compra', 'transferencia']);
-  assert.equal(transactions.length, 7);
+    ['manual', 'outro-banco', 'investimento-manual', 'compra', 'pix-com-texto-parecido', 'pix-recebido', 'transferencia']);
+  assert.equal(transactions.length, 9);
   assert.equal(accounts[0].balance, 100);
 });

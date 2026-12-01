@@ -83,7 +83,6 @@ export function useDesktopDashboard() {
   } = useAccounts();
   const {
     transactions,
-    statement,
     loading: transactionsLoading,
     error: transactionsError,
     refreshTransactions,
@@ -315,7 +314,7 @@ export function useDesktopDashboard() {
 
   const recentTransactions = useMemo<DashboardTransaction[]>(
     () =>
-      sortTransactionsByTimestampDescending(statement)
+      sortTransactionsByTimestampDescending(transactions)
         .slice(0, 5)
         .map((transaction) => {
           const category =
@@ -347,7 +346,7 @@ export function useDesktopDashboard() {
             isRecurring: Boolean(transaction.recurrenceId),
           };
         }),
-    [accountsById, categoriesById, statement],
+    [accountsById, categoriesById, transactions],
   );
 
   const changeMonth = useCallback((offset: number) => {

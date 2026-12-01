@@ -13,8 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
-import { useTransactions } from '@/contexts/transactions-context';
-import { filterOperationalTransactions } from '@/utils/operational-transactions';
+import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import {
   getAccounts,
   type Account,
@@ -265,7 +264,7 @@ function TransactionsMobileScreen() {
     loading: transactionsLoading,
     error: transactionsError,
     refreshTransactions,
-  } = useTransactions();
+  } = useOperationalTransactions();
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedFilter, setSelectedFilter] =
@@ -379,15 +378,11 @@ function TransactionsMobileScreen() {
       [mappedTransactions, monthKey],
   );
 
-  const operationalIds = useMemo(
-      () => new Set(filterOperationalTransactions(apiTransactions, accounts).map(({ id }) => id)),
-      [apiTransactions, accounts],
-  );
   const summary = useMemo(
       () =>
           monthTransactions.reduce(
               (totals, transaction) => {
-                if (transaction.currency !== 'BRL' || !operationalIds.has(transaction.id)) {
+                if (transaction.currency !== 'BRL') {
                   return totals;
                 }
 
@@ -403,7 +398,7 @@ function TransactionsMobileScreen() {
               },
               { income: 0, expense: 0, transfer: 0 },
           ),
-      [monthTransactions, operationalIds],
+      [monthTransactions],
   );
 
   const filteredTransactions = useMemo(() => {
