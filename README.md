@@ -1,8 +1,14 @@
 # Finora
 
-Finora is a personal finance application for tracking bank accounts, cash, transactions, recurring commitments, and credit cards. It combines accounts you manage yourself with Open Finance accounts synchronized through Pluggy. The Expo app is designed for daily use on a phone and also includes a desktop web layout.
+Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, and an Expo client for mobile and web. It combines manual accounts, recurring transactions, and credit card invoices with optional Open Finance sync through Pluggy.
 
 **Latest release · [v2.1.0](https://github.com/pedro-vieiraf/finora/tree/v2.1.0)**
+
+## Backend engineering highlights
+
+- **Duplicate-safe bank imports.** The sync tracks provider transaction IDs to avoid reimporting the same transaction. The provider’s balance remains authoritative for connected accounts.
+- **Transfers are not expenses.** An internal transfer moves money between the user’s accounts without inflating spending totals.
+- **Credit card spending and cash flow stay separate.** A manual card purchase counts as spending; the linked account balance changes when the invoice is paid.
 
 ## Features
 
