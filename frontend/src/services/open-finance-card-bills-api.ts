@@ -7,7 +7,7 @@ type OpenFinancePayment = {
   currency: string | null;
 };
 
-type OpenFinanceBillEntry = {
+export type OpenFinanceBillEntry = {
   id: string;
   date: string | null;
   description: string | null;
@@ -46,6 +46,7 @@ export type OpenFinanceCard = {
   nextCycle?: string;
   bills: OpenFinanceBill[];
   forecasts?: OpenFinanceCardForecast[];
+  purchases?: OpenFinanceBillEntry[];
 };
 
 export function getOpenFinanceCardBills(): Promise<OpenFinanceCard[]> {

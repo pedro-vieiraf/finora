@@ -765,7 +765,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   buttonDisabled: {
@@ -875,7 +875,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   sectionCount: {
@@ -979,7 +979,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
   stateButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   overlay: {

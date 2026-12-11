@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,10 +8,12 @@ import {
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
+import { usePrivacy } from '@/contexts/privacy-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { hidden, setHidden } = usePrivacy();
   const isDesktop = useIsDesktopLayout();
 
   return (
@@ -22,10 +24,14 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         <Text style={styles.eyebrow}>Finora</Text>
         <Text style={styles.title}>Configurações</Text>
-        <Text style={styles.text}>
-          Esta área será construída nas próximas etapas do redesign. Por
-          enquanto, você pode continuar navegando pelas demais seções.
-        </Text>
+        <View style={styles.setting}>
+          <View style={styles.settingCopy}>
+            <Text style={styles.settingTitle}>Ocultar valores</Text>
+            <Text style={styles.text}>Esconde saldos e valores durante esta sessão</Text>
+          </View>
+          <Switch accessibilityLabel="Ocultar valores" value={hidden} onValueChange={setHidden}
+            trackColor={{ true: desktopColors.primary, false: desktopColors.borderStrong }} />
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -50,6 +56,9 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  setting: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  settingCopy: { flex: 1 },
+  settingTitle: { color: desktopColors.text, fontFamily: desktopFont, fontWeight: '600', fontSize: 16 },
   screen: {
     flex: 1,
     alignItems: 'center',
@@ -73,16 +82,14 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: desktopColors.primary,
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   title: {
     marginTop: 8,
     color: desktopColors.text,
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.6,
     fontFamily: desktopFont,
   },

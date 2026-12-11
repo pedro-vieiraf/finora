@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
     fontFamily: desktopFont,
   },
@@ -442,15 +442,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   summaryValue: {
     marginTop: 4,
     color: desktopColors.text,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },
@@ -485,8 +483,6 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   row: {
@@ -561,7 +557,7 @@ const styles = StyleSheet.create({
   amountValue: {
     color: desktopColors.text,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },

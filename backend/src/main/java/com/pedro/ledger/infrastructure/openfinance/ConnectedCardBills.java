@@ -76,7 +76,7 @@ public class ConnectedCardBills {
               ? card.balance() : null;
           YearMonth nextCycle = nextDueDate == null ? firstUnissuedMonth(bills, today) : YearMonth.from(nextDueDate);
           cards.add(new Card(card.id(), bank.selection().name(), openBalance,
-              card.currencyCode(), nextDueDate, nextCycle.toString(), bills, activity.forecasts()));
+              card.currencyCode(), nextDueDate, nextCycle.toString(), bills, activity.forecasts(), activity.purchases()));
         }
       }
     }
@@ -147,21 +147,35 @@ public class ConnectedCardBills {
             transaction.type(), transaction.amount().abs(),
             transaction.currencyCode() == null ? card.currencyCode() : transaction.currencyCode(), null, null))
         .toList();
-    return new CardActivity(issued, forecasts, confirmedCharges);
+    var purchases = transactions.values().stream()
+        .filter(transaction -> isPurchase(transaction, today))
+        .sorted(Comparator.comparing(PluggyClient.Transaction::date).reversed())
+        .map(transaction -> {
+          var metadata = transaction.creditCardMetadata();
+          return new Entry(transaction.id(), transaction.date(), transaction.description(), transaction.type(),
+              transaction.amount().abs(), transaction.currencyCode() == null ? card.currencyCode() : transaction.currencyCode(),
+              metadata == null ? null : metadata.installmentNumber(),
+              metadata == null ? null : metadata.totalInstallments(),
+              isSubscriptionCharge(transaction, card.currencyCode(), today));
+        }).toList();
+    return new CardActivity(issued, forecasts, confirmedCharges, purchases);
   }
 
   private static boolean isSubscriptionCharge(PluggyClient.Transaction transaction, String cardCurrency,
       LocalDate today) {
     var metadata = transaction.creditCardMetadata();
+    return isPurchase(transaction, today)
+        && transaction.description() != null && !transaction.description().isBlank()
+        && (transaction.currencyCode() != null || cardCurrency != null)
+        && (metadata == null || metadata.totalInstallments() == null || metadata.totalInstallments() <= 1);
+  }
+
+  private static boolean isPurchase(PluggyClient.Transaction transaction, LocalDate today) {
     return ("POSTED".equals(transaction.status()) || "PENDING".equals(transaction.status()))
         && "DEBIT".equals(transaction.type())
-        && transaction.description() != null && !transaction.description().isBlank()
         && transaction.date() != null && !transaction.date().atOffset(ZoneOffset.UTC).toLocalDate().isAfter(today)
         && transaction.amount() != null && transaction.amount().signum() != 0
-        && (transaction.currencyCode() != null || cardCurrency != null)
-        && !"PAGAMENTO".equals(transaction.operationType())
-        && !"PAGAMENTO_FATURA".equals(transaction.operationType())
-        && (metadata == null || metadata.totalInstallments() == null || metadata.totalInstallments() <= 1);
+        && !"PAGAMENTO_FATURA".equals(transaction.operationType());
   }
 
   private static YearMonth firstUnissuedMonth(List<Bill> bills, LocalDate today) {
@@ -173,7 +187,8 @@ public class ConnectedCardBills {
     return afterLatest.isAfter(current) ? afterLatest : current;
   }
 
-  private record CardActivity(List<Bill> bills, List<Forecast> forecasts, List<Entry> confirmedCharges) {}
+  private record CardActivity(List<Bill> bills, List<Forecast> forecasts, List<Entry> confirmedCharges,
+      List<Entry> purchases) {}
 
   public record Forecast(String month, BigDecimal total, String currency, boolean estimated, List<Entry> entries) {}
 
@@ -183,7 +198,7 @@ public class ConnectedCardBills {
 
   public record Card(
       UUID id, String bankName, BigDecimal openBalance, String currency,
-      LocalDate nextDueDate, String nextCycle, List<Bill> bills, List<Forecast> forecasts
+      LocalDate nextDueDate, String nextCycle, List<Bill> bills, List<Forecast> forecasts, List<Entry> purchases
   ) {}
 
   public record Bill(

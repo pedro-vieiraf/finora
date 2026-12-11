@@ -586,7 +586,7 @@ function InvoiceItem({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver detalhes da fatura de ${formatMonthYear(invoice.cycleStart)}`}
+      accessibilityLabel={`Ver detalhes da fatura de ${formatMonthYear(invoice.dueDate)}`}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.invoiceCard,
@@ -600,7 +600,7 @@ function InvoiceItem({
             {formatInvoiceCycle(invoice)}
           </Text>
           <Text style={styles.invoiceMonth}>
-            {formatMonthYear(invoice.cycleStart)}
+            {formatMonthYear(invoice.dueDate)}
           </Text>
         </View>
 
@@ -906,8 +906,6 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   limitValue: {
@@ -1089,9 +1087,8 @@ const styles = StyleSheet.create({
   highlightBadgeText: {
     color: colors.primary,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   overdueBadge: {
@@ -1103,9 +1100,8 @@ const styles = StyleSheet.create({
   overdueText: {
     color: colors.danger,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   invoiceDates: {
@@ -1133,10 +1129,9 @@ const styles = StyleSheet.create({
   },
   amountLabel: {
     color: colors.secondary,
+    fontVariant: ['tabular-nums'],
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   amountValue: {
@@ -1149,6 +1144,7 @@ const styles = StyleSheet.create({
   },
   amountValueMuted: {
     color: colors.secondary,
+    fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '600',
   },

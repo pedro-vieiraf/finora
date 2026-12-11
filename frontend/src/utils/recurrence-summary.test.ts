@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   filterRecurrences,
   summarizeRecurrences,
+  sumMonthlySubscriptions,
   UPCOMING_WINDOW_DAYS,
   type SummarizableRecurrence,
 } from './recurrence-summary.ts';
@@ -164,4 +165,18 @@ test('ordena ativas primeiro e depois pela próxima ocorrência', () => {
     sorted.map((recurrence) => recurrence.description),
     ['Ativa antes', 'Ativa depois', 'Inativa'],
   );
+});
+
+test('soma assinaturas mensais manuais e do Open Finance sem misturar moedas', () => {
+  const { monthlyExpenseTotal } = summarizeRecurrences([
+    makeRecurrence({ amount: 109.90 }),
+    makeRecurrence({ amount: 83, status: 'INACTIVE' }),
+    makeRecurrence({ amount: 99, frequency: 'YEARLY' }),
+    makeRecurrence({ amount: 15, type: 'INCOME' }),
+  ], TODAY);
+
+  assert.equal(sumMonthlySubscriptions(monthlyExpenseTotal, [
+    { amount: 39.90, currency: 'BRL' },
+    { amount: 8.99, currency: 'USD' },
+  ]), 149.80);
 });

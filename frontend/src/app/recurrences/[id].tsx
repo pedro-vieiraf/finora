@@ -1,3 +1,6 @@
+import { SymbolView } from 'expo-symbols';
+
+import { mobileIcons } from '@/constants/mobile-icons';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -331,11 +334,11 @@ export default function RecurrenceDetailsScreen() {
           onPress={() => router.back()}
         >
           <Text style={styles.backButtonText}>
-            ‹  Voltar para recorrências
+            ‹  Voltar para assinaturas
           </Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>FINORA / RECORRÊNCIA</Text>
+        <Text style={styles.eyebrow}>Assinaturas</Text>
 
         <View style={styles.heading}>
           <View
@@ -348,9 +351,8 @@ export default function RecurrenceDetailsScreen() {
               },
             ]}
           >
-            <Text style={[styles.headingIconText, { color: amountColor }]}>
-              {isIncome ? '↙' : '↗'}
-            </Text>
+            <SymbolView name={isIncome ? mobileIcons.income : mobileIcons.expense}
+              size={20} tintColor={amountColor} />
           </View>
 
           <View style={styles.headingText}>
@@ -519,14 +521,8 @@ export default function RecurrenceDetailsScreen() {
                       },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.historyIconText,
-                        { color: transactionColor },
-                      ]}
-                    >
-                      {transactionIsIncome ? '↙' : '↗'}
-                    </Text>
+                    <SymbolView name={transactionIsIncome ? mobileIcons.income : mobileIcons.expense}
+                      size={18} tintColor={transactionColor} />
                   </View>
 
                   <View style={styles.historyInfo}>
@@ -724,7 +720,6 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.4,
     marginBottom: 18,
   },
   heading: {
@@ -739,10 +734,6 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headingIconText: {
-    fontSize: 26,
-    fontWeight: '700',
   },
   headingText: {
     flex: 1,
@@ -773,13 +764,14 @@ const styles = StyleSheet.create({
   },
   amountLabel: {
     color: '#D9E8E0',
+    fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '600',
   },
   amountValue: {
     color: '#FFFFFF',
     fontSize: 34,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.7,
     marginTop: 14,
     marginBottom: 18,
@@ -827,7 +819,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   historyCount: {
     color: COLORS.secondary,
@@ -915,10 +907,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  historyIconText: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
   historyInfo: {
     flex: 1,
     minWidth: 0,
@@ -936,7 +924,7 @@ const styles = StyleSheet.create({
   historyAmount: {
     marginLeft: 10,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   actions: {

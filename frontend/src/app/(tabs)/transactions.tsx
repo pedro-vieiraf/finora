@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { ConnectedPurchasesInTransactions } from '@/components/credit-cards/open-finance-card-bills';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -633,11 +634,7 @@ function TransactionsMobileScreen() {
             )}
           </View>
 
-          <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filters}
-          >
+          <View style={styles.filters}>
             {FILTERS.map((filter) => {
               const selected = selectedFilter === filter.value;
 
@@ -663,7 +660,15 @@ function TransactionsMobileScreen() {
                   </Pressable>
               );
             })}
-          </ScrollView>
+          </View>
+
+          {selectedFilter === 'all' || selectedFilter === 'expense' ? (
+            <ConnectedPurchasesInTransactions matches={(entry, card) =>
+              !!entry.date && getLocalDateKey(entry.date).startsWith(monthKey)
+              && `${entry.description ?? ''} ${card.bankName}`.toLocaleLowerCase('pt-BR')
+                .includes(searchQuery.trim().toLocaleLowerCase('pt-BR'))
+            } />
+          ) : null}
 
           {loading ? (
               <View style={styles.statusState}>
@@ -690,7 +695,7 @@ function TransactionsMobileScreen() {
               <View style={styles.emptyState}>
                 <SymbolView name={mobileIcons.search} size={26} tintColor={COLORS.primary} />
                 <Text style={styles.emptyTitle}>
-                  Nenhuma transação encontrada
+                  Nenhuma movimentação de conta encontrada
                 </Text>
                 <Text style={styles.emptyDescription}>
                   Tente outro filtro, outro termo de busca ou selecione um mês
@@ -807,7 +812,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     color: COLORS.primary,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 8,
     fontVariant: ['tabular-nums'],
   },
@@ -892,7 +897,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     color: COLORS.transfer,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   sectionHeader: {
@@ -904,7 +909,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   transactionCount: {
     color: COLORS.secondary,
@@ -936,13 +941,16 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     paddingBottom: 20,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,

@@ -41,32 +41,6 @@ import { maskMoney } from '@/utils/privacy';
 
 const CHART_PLOT_HEIGHT = 180;
 
-const KPI_ICONS: Record<
-  'balance' | 'income' | 'expense' | 'result',
-  SymbolViewProps['name']
-> = {
-  balance: {
-    ios: 'wallet.pass.fill',
-    android: 'account_balance_wallet',
-    web: 'account_balance_wallet',
-  },
-  income: {
-    ios: 'arrow.up.right',
-    android: 'trending_up',
-    web: 'trending_up',
-  },
-  expense: {
-    ios: 'arrow.down.right',
-    android: 'trending_down',
-    web: 'trending_down',
-  },
-  result: {
-    ios: 'chart.line.uptrend.xyaxis',
-    android: 'insights',
-    web: 'insights',
-  },
-};
-
 const NEW_TRANSACTION_ICON = {
   ios: 'plus',
   android: 'add',
@@ -90,29 +64,23 @@ function KpiCard({
   value,
   hint,
   tone,
-  icon,
 }: {
   label: string;
   value: string;
   hint: string;
   tone: KpiTone;
-  icon: SymbolViewProps['name'];
 }) {
   const toneColors = {
     primary: {
-      background: desktopColors.primarySoft,
       foreground: desktopColors.primary,
     },
     income: {
-      background: desktopColors.incomeSoft,
       foreground: desktopColors.income,
     },
     expense: {
-      background: desktopColors.expenseSoft,
       foreground: desktopColors.expense,
     },
     neutral: {
-      background: desktopColors.surfaceMuted,
       foreground: desktopColors.textSecondary,
     },
   } as const;
@@ -121,23 +89,9 @@ function KpiCard({
 
   return (
     <View style={styles.kpiCard}>
-      <View style={styles.kpiHeader}>
-        <Text style={styles.kpiLabel}>{label}</Text>
-        <View
-          style={[
-            styles.kpiIcon,
-            { backgroundColor: palette.background },
-          ]}
-        >
-          <SymbolView
-            name={icon}
-            size={16}
-            tintColor={palette.foreground}
-          />
-        </View>
-      </View>
+      <Text style={styles.kpiLabel}>{label}</Text>
 
-      <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[styles.kpiValue, { color: palette.foreground }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
 
@@ -525,28 +479,24 @@ export function DesktopDashboard() {
                 activeAccounts.length === 1 ? 'conta ativa' : 'contas ativas'
               }`}
               tone="primary"
-              icon={KPI_ICONS.balance}
             />
             <KpiCard
               label="Receitas"
               value={maskMoney(formatCurrency(summary.income), hidden)}
               hint={monthName}
               tone="income"
-              icon={KPI_ICONS.income}
             />
             <KpiCard
               label="Despesas"
               value={maskMoney(formatCurrency(summary.expense), hidden)}
               hint={monthName}
               tone="expense"
-              icon={KPI_ICONS.expense}
             />
             <KpiCard
               label="Resultado"
               value={maskedResultValue}
               hint="Receitas menos despesas"
               tone={resultTone}
-              icon={KPI_ICONS.result}
             />
           </View>
 
@@ -798,7 +748,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -868,7 +818,7 @@ const styles = StyleSheet.create({
   newTransactionLabel: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   loadingCard: {
@@ -903,32 +853,17 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.surface,
     ...desktopShadows.card,
   },
-  kpiHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
   kpiLabel: {
     color: desktopColors.textSecondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
-  },
-  kpiIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   kpiValue: {
     marginTop: 14,
     color: desktopColors.text,
     fontSize: 25,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.7,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -988,7 +923,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
     fontFamily: desktopFont,
   },
@@ -1260,7 +1195,7 @@ const styles = StyleSheet.create({
   accountBadgeText: {
     color: desktopColors.primary,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   accountInfo: {
@@ -1284,7 +1219,7 @@ const styles = StyleSheet.create({
     maxWidth: '45%',
     color: desktopColors.text,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },
@@ -1329,7 +1264,7 @@ const styles = StyleSheet.create({
   transactionAmount: {
     marginLeft: 10,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },

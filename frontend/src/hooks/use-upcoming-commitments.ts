@@ -1,46 +1,53 @@
-import { useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 
 import { recurrenceDescription } from '@/components/recurrences/recurrence-utils';
 import { useRecurrences } from '@/contexts/recurrences-context';
-import type { RecurrenceFrequency } from '@/services/recurrences-api';
-import { getUpcomingCommitments } from '@/utils/upcoming-commitments';
+import { getTrackedSubscriptions, type TrackedSubscription } from '@/services/tracked-subscriptions-api';
+import { getUpcomingCommitments, mergeUpcomingSubscriptions } from '@/utils/upcoming-commitments';
 
-export type UpcomingCommitment = {
-  id: string;
-  description: string;
-  dueDate: string;
-  amount: number;
-  currency: string;
-  frequency: RecurrenceFrequency;
-};
-
-/**
- * Compromissos futuros do Dashboard.
- *
- * A origem é o `RecurrencesProvider` (assinaturas/recorrências cadastradas).
- * A descrição e a data são reaproveitadas dos utilitários de recorrências para
- * não duplicar regras de apresentação.
- */
 export function useUpcomingCommitments() {
   const { recurrences, loading, error, refreshRecurrences } = useRecurrences();
+  const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
+  const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
+  const [subscriptionsError, setSubscriptionsError] = useState<string | null>(null);
 
-  const commitments = useMemo<UpcomingCommitment[]>(
-    () =>
-      getUpcomingCommitments(recurrences).map((recurrence) => ({
-        id: recurrence.id,
-        description: recurrenceDescription(recurrence),
-        dueDate: recurrence.nextOccurrence,
-        amount: recurrence.amount,
-        currency: recurrence.currency,
-        frequency: recurrence.frequency,
-      })),
-    [recurrences],
-  );
+  const refreshSubscriptions = useCallback(async () => {
+    setSubscriptionsLoading(true);
+    try {
+      setSubscriptions(await getTrackedSubscriptions());
+      setSubscriptionsError(null);
+    } catch {
+      setSubscriptionsError('Não foi possível atualizar as assinaturas do Open Finance.');
+    } finally {
+      setSubscriptionsLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    void refreshSubscriptions();
+  }, [refreshSubscriptions]));
+
+  const commitments = useMemo(() => {
+    const manual = getUpcomingCommitments(recurrences).map((recurrence) => ({
+      id: recurrence.id,
+      description: recurrenceDescription(recurrence),
+      dueDate: recurrence.nextOccurrence,
+      amount: recurrence.amount,
+      currency: recurrence.currency,
+      frequency: recurrence.frequency,
+    }));
+    return mergeUpcomingSubscriptions(manual, subscriptions);
+  }, [recurrences, subscriptions]);
+
+  async function refresh() {
+    await Promise.all([refreshRecurrences(), refreshSubscriptions()]);
+  }
 
   return {
     commitments,
-    loading,
-    error,
-    refresh: refreshRecurrences,
+    loading: loading || subscriptionsLoading,
+    error: error ?? subscriptionsError,
+    refresh,
   };
 }

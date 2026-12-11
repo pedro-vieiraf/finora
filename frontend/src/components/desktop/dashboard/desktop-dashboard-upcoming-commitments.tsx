@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
     fontFamily: desktopFont,
   },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   amount: {
     color: desktopColors.text,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },

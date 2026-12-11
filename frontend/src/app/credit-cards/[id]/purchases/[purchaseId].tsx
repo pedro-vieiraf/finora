@@ -396,9 +396,7 @@ function CreditCardPurchaseDetailsMobileScreen() {
         <View style={styles.notice}>
           <Text style={styles.noticeTitle}>Compra no cartão de crédito</Text>
           <Text style={styles.noticeText}>
-            Esta compra pertence ao domínio de cartões de crédito. Ela não é
-            uma despesa em Transações e não altera o saldo de nenhuma conta; o
-            saldo só é reduzido no pagamento da fatura.
+            O valor entra na fatura. O saldo da conta muda quando você paga a fatura.
           </Text>
         </View>
 
@@ -447,7 +445,7 @@ function CreditCardPurchaseDetailsMobileScreen() {
                     </Text>
                     <Text style={styles.installmentInvoice} numberOfLines={1}>
                       {invoice
-                        ? `Fatura de ${formatMonthYear(invoice.cycleStart)}`
+                        ? `Fatura de ${formatMonthYear(invoice.dueDate)}`
                         : 'Ver fatura'}
                       {invoice
                         ? ` · vence em ${formatDateKey(invoice.dueDate)}`
@@ -657,8 +655,6 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   totalValue: {

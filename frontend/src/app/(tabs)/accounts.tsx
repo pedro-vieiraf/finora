@@ -465,7 +465,6 @@ function AccountsMobileScreen() {
           <MobileScreenHeader
             eyebrow="finora"
             title="Contas"
-            subtitle="Organize suas contas e acompanhe os saldos individuais."
             primaryAction={{
               accessibilityLabel: 'Adicionar conta',
               onPress: openCreateForm,
@@ -603,9 +602,8 @@ function AccountsMobileScreen() {
                                 !isActive && styles.accountIconInactive,
                               ]}
                           >
-                            <Text style={styles.accountIconText}>
-                              {account.type === 'CHECKING' ? '▤' : '◫'}
-                            </Text>
+                            <SymbolView name={account.type === 'CHECKING' ? mobileIcons.bank : mobileIcons.savings}
+                              size={18} tintColor={colors.primary} />
                           </View>
 
                           <View style={styles.accountDetails}>
@@ -1007,6 +1005,7 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     color: '#E0EEE7',
+    fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '500',
   },
@@ -1033,6 +1032,7 @@ const styles = StyleSheet.create({
   },
   balanceFooterText: {
     color: '#E0EEE7',
+    fontVariant: ['tabular-nums'],
     fontSize: 12,
     fontWeight: '500',
   },
@@ -1122,10 +1122,6 @@ const styles = StyleSheet.create({
   accountIconInactive: {
     backgroundColor: '#EEEEEA',
   },
-  accountIconText: {
-    color: colors.primary,
-    fontSize: 21,
-  },
   accountDetails: {
     flex: 1,
   },
@@ -1187,6 +1183,7 @@ const styles = StyleSheet.create({
   },
   accountBalanceLabel: {
     color: colors.secondary,
+    fontVariant: ['tabular-nums'],
     fontSize: 11,
     marginBottom: 5,
   },

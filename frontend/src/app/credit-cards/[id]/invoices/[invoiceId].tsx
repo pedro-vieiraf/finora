@@ -287,8 +287,8 @@ function InvoiceDetailsMobileScreen() {
 
           <View style={styles.headerTexts}>
             <Text style={styles.eyebrow}>{card.name}</Text>
-            <Text style={styles.title} numberOfLines={2}>
-              Fatura de {formatMonthYear(invoice.cycleStart)}
+            <Text style={styles.title}>
+              Fatura de {formatMonthYear(invoice.dueDate)}
             </Text>
 
             <View style={styles.identityMeta}>
@@ -770,8 +770,6 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   remainingValue: {
@@ -799,9 +797,8 @@ const styles = StyleSheet.create({
   highlightBadgeText: {
     color: colors.primary,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   highlightBadgeTextOverdue: {
@@ -1032,9 +1029,8 @@ const styles = StyleSheet.create({
   overdueText: {
     color: colors.danger,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   retryButton: {

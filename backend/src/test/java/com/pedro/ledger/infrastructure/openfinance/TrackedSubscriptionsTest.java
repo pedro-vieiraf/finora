@@ -55,15 +55,13 @@ class TrackedSubscriptionsTest {
   }
 
   @Test
-  void registersAnEligiblePendingDebitFromTheBankBill() {
+  void registersAnEligiblePendingDebitBeforeTheBillIsIssued() {
     var bills = mock(ConnectedCardBills.class);
     var jdbc = mock(JdbcTemplate.class);
     var entry = new ConnectedCardBills.Entry("entry", Instant.parse("2026-01-31T12:00:00Z"),
-        "Netflix", "DEBIT", new BigDecimal("39.90"), null, 1, 1, true);
-    var bill = new ConnectedCardBills.Bill("bill", LocalDate.parse("2026-02-05"),
-        null, null, "BRL", List.of(), List.of(entry));
+        "Netflix", "DEBIT", new BigDecimal("39.90"), "BRL", 1, 1, true);
     when(bills.findAll()).thenReturn(List.of(new ConnectedCardBills.Card(account, "Cartão",
-        null, "BRL", null, null, List.of(bill), List.of())));
+        null, "BRL", null, null, List.of(), List.of(), List.of(entry))));
     when(bills.confirmedCharges()).thenReturn(Map.of());
 
     new TrackedSubscriptions(jdbc, bills, Clock.systemUTC()).trackCard(account, "entry");

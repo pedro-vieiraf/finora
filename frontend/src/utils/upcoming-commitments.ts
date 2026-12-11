@@ -1,17 +1,15 @@
-import type { Recurrence } from '@/services/recurrences-api';
+import type { Recurrence, RecurrenceFrequency } from '@/services/recurrences-api';
+import type { TrackedSubscription } from '@/services/tracked-subscriptions-api';
 
-/**
- * Compromissos futuros exibidos no Dashboard.
- *
- * A única fonte real de compromissos futuros no contrato atual são as
- * recorrências ("Assinaturas"): cada uma expõe `nextOccurrence`, a data da
- * próxima cobrança. Não existem transações agendadas ou faturas projetadas no
- * backend, portanto nada além das recorrências é considerado.
- *
- * Só entram despesas ativas cuja próxima ocorrência ainda não passou; a
- * ordenação é cronológica e o `id` é o critério de desempate para manter a
- * lista estável.
- */
+export type UpcomingCommitment = {
+  id: string;
+  description: string;
+  dueDate: string;
+  amount: number;
+  currency: string;
+  frequency: RecurrenceFrequency;
+};
+
 export const MAX_UPCOMING_COMMITMENTS = 4;
 
 /** Data local no formato `AAAA-MM-DD`, usando o fuso do aparelho. */
@@ -49,4 +47,29 @@ export function getUpcomingCommitments(
       return first.id < second.id ? -1 : first.id > second.id ? 1 : 0;
     })
     .slice(0, safeLimit);
+}
+
+
+export function mergeUpcomingSubscriptions(
+  manual: UpcomingCommitment[],
+  subscriptions: TrackedSubscription[],
+  today: Date = new Date(),
+): UpcomingCommitment[] {
+  const todayKey = localDateKey(today);
+  const tracked = subscriptions
+    .filter((subscription) => subscription.nextChargeDate >= todayKey)
+    .map((subscription): UpcomingCommitment => ({
+      id: `open-finance:${subscription.id}`,
+      description: subscription.description,
+      dueDate: subscription.nextChargeDate,
+      amount: subscription.amount,
+      currency: subscription.currency,
+      frequency: 'MONTHLY',
+    }));
+
+  return [...manual, ...tracked]
+    .sort((first, second) =>
+      first.dueDate.localeCompare(second.dueDate) || first.id.localeCompare(second.id),
+    )
+    .slice(0, MAX_UPCOMING_COMMITMENTS);
 }

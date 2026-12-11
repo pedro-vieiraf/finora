@@ -8,6 +8,7 @@ export const mobileIcons = {
   transfer: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' },
   bank: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' },
   savings: { ios: 'tray', android: 'savings', web: 'savings' },
+  category: { ios: 'tag', android: 'sell', web: 'sell' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
 } satisfies Record<string, SymbolViewProps['name']>;

@@ -23,8 +23,8 @@ export default function AboutScreen() {
         <Text style={styles.eyebrow}>Finora</Text>
         <Text style={styles.title}>Sobre a Finora</Text>
         <Text style={styles.text}>
-          Esta seção será construída nas próximas etapas do redesign. Por
-          enquanto, você pode continuar navegando pelas demais seções.
+          O Finora reúne suas contas, faturas e assinaturas em um só lugar. Você pode registrar
+          movimentações manualmente e consultar dados de contas conectadas pelo Open Finance.
         </Text>
 
         <Pressable
@@ -73,16 +73,14 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: desktopColors.primary,
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   title: {
     marginTop: 8,
     color: desktopColors.text,
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.6,
     fontFamily: desktopFont,
   },

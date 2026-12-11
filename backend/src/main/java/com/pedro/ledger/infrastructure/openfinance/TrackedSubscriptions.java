@@ -47,7 +47,10 @@ public class TrackedSubscriptions {
         .orElseThrow(TrackedSubscriptions::missingCharge);
     var confirmed = cardCharges(cardBills.confirmedCharges(), cardId, card.bankName()).stream()
         .filter(charge -> charge.id().equals(chargeId)).findFirst();
-    var charge = confirmed.or(() -> card.bills().stream()
+    var charge = confirmed.or(() -> card.purchases().stream()
+        .filter(entry -> entry.id().equals(chargeId) && entry.subscriptionEligible())
+        .map(entry -> new Charge(entry.id(), card.id(), entry.description(), entry.amount(),
+            entry.currency(), entry.date(), card.bankName())).findFirst()).or(() -> card.bills().stream()
         .flatMap(bill -> bill.entries().stream()
             .filter(entry -> entry.id().equals(chargeId) && entry.subscriptionEligible())
             .map(entry -> new Charge(entry.id(), card.id(), entry.description(), entry.amount().abs(),

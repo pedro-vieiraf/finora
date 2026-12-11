@@ -5,6 +5,7 @@ import type { Recurrence } from '@/services/recurrences-api';
 import {
   MAX_UPCOMING_COMMITMENTS,
   getUpcomingCommitments,
+  mergeUpcomingSubscriptions,
 } from './upcoming-commitments.ts';
 
 function recurrence(overrides: Partial<Recurrence>): Recurrence {
@@ -100,4 +101,21 @@ test('retorna lista vazia quando não há compromissos futuros', () => {
     ),
     [],
   );
+});
+
+test('inclui uma assinatura do Open Finance entre os compromissos mais próximos', () => {
+  const manual = {
+    id: 'manual', description: 'Internet', dueDate: '2026-12-01',
+    amount: 100, currency: 'BRL', frequency: 'MONTHLY' as const,
+  };
+  const netflix = {
+    id: 'netflix', description: 'Netflix', source: 'CARD' as const, accountLabel: 'Nubank',
+    currency: 'BRL', amount: 39.90, lastChargeDate: '2026-11-20', nextChargeDate: '2026-11-23',
+    lastChargeId: null, sourceAvailable: false,
+  };
+  const items = mergeUpcomingSubscriptions([manual], [
+    netflix, { ...netflix, id: 'past', nextChargeDate: '2026-11-18' },
+  ], TODAY);
+  assert.deepEqual(items.map(({ description }) => description), ['Netflix', 'Internet']);
+  assert.equal(items[0].amount, 39.90);
 });

@@ -41,6 +41,8 @@ import {
   type TransactionFormMode,
 } from '@/components/transactions/transaction-form-modal';
 import { useFeedback } from '@/contexts/feedback-context';
+import { ConnectedPurchasesInTransactions } from '@/components/credit-cards/open-finance-card-bills';
+import { getPeriodBounds } from '@/utils/desktop-transaction-filters';
 import { useTransactions } from '@/contexts/transactions-context';
 import type { TransactionType } from '@/services/transactions-api';
 
@@ -514,6 +516,8 @@ export function DesktopTransactions() {
     setPage,
   } = useDesktopTransactions();
 
+  const purchasePeriod = getPeriodBounds(period, new Date(), customStart, customEnd);
+
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
   const [formVisible, setFormVisible] = useState(false);
@@ -828,6 +832,20 @@ export function DesktopTransactions() {
         />
       ) : null}
 
+      {(type === 'all' || type === 'expense') && categoryId === 'all' ? (
+        <ConnectedPurchasesInTransactions desktop matches={(entry, card) => {
+          if (!entry.date || (accountId !== 'all' && !accounts.some(
+            (account) => account.id === accountId && account.name === card.bankName,
+          ))) return false;
+
+          const date = new Date(entry.date);
+          return (!purchasePeriod.start || date >= purchasePeriod.start)
+            && (!purchasePeriod.endExclusive || date < purchasePeriod.endExclusive)
+            && `${entry.description ?? ''} ${card.bankName}`.toLocaleLowerCase('pt-BR')
+              .includes(query.trim().toLocaleLowerCase('pt-BR'));
+        }} />
+      ) : null}
+
       {isInitialLoading ? (
         <View style={styles.loadingCard}>
           <ActivityIndicator size="large" color={desktopColors.primary} />
@@ -1076,7 +1094,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -1131,7 +1149,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   filtersCard: {
@@ -1185,8 +1203,6 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   filterTrigger: {
@@ -1315,7 +1331,7 @@ const styles = StyleSheet.create({
   tableTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   tableSubtitle: {
@@ -1337,9 +1353,7 @@ const styles = StyleSheet.create({
   headCell: {
     color: desktopColors.textMuted,
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   dateCell: {
@@ -1484,7 +1498,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1513,7 +1527,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   pagination: {

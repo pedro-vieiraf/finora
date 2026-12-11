@@ -16,14 +16,14 @@ export const mobileColors = {
   primaryStrong: '#174535',
   text: '#252B28',
   textSecondary: '#6B746E',
-  textMuted: '#8A918C',
+  textMuted: '#626C66',
   border: '#E4E7E0',
   borderStrong: '#D5DAD2',
   income: '#237A4B',
   incomeSoft: '#E2F3E8',
   expense: '#B5473C',
   expenseSoft: '#FBE9E6',
-  transfer: '#5474A1',
+  transfer: '#47658F',
   transferSoft: '#EDF1F8',
   overlay: 'rgba(20, 32, 26, 0.28)',
 } as const;
@@ -32,10 +32,8 @@ export const mobileFont = Fonts.sans;
 
 export const mobileTypography = {
   eyebrow: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    fontWeight: '600',
   },
   title: {
     fontSize: 26,

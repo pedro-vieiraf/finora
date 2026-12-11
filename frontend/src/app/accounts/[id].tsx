@@ -13,6 +13,7 @@ import {
   useLocalSearchParams,
   useRouter,
 } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
@@ -20,6 +21,7 @@ import { DesktopAccountDetails } from '@/components/desktop/accounts/desktop-acc
 import { useAccounts, type Account } from '@/contexts/accounts-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import type { Transaction } from '@/contexts/transactions-context';
+import { mobileIcons } from '@/constants/mobile-icons';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
@@ -181,7 +183,7 @@ function getTransactionPalette(
     return {
       color: colors.income,
       background: colors.incomeBackground,
-      icon: '↙',
+      icon: mobileIcons.income,
       prefix: '+ ',
     };
   }
@@ -190,7 +192,7 @@ function getTransactionPalette(
     return {
       color: colors.transfer,
       background: colors.transferBackground,
-      icon: '↔',
+      icon: mobileIcons.transfer,
       prefix: direction === 'in' ? '+ ' : '− ',
     };
   }
@@ -198,7 +200,7 @@ function getTransactionPalette(
   return {
     color: colors.expense,
     background: colors.expenseBackground,
-    icon: '↗',
+    icon: mobileIcons.expense,
     prefix: '− ',
   };
 }
@@ -493,7 +495,7 @@ function AccountDetailsMobileScreen() {
           <Text style={styles.backButtonText}>‹  Voltar para contas</Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>finora / CONTAS</Text>
+        <Text style={styles.eyebrow}>Contas</Text>
 
         <View style={styles.heading}>
           <View
@@ -502,9 +504,8 @@ function AccountDetailsMobileScreen() {
               !isActive && styles.accountIconInactive,
             ]}
           >
-            <Text style={styles.accountIconText}>
-              {account.type === 'CHECKING' ? '▤' : '◫'}
-            </Text>
+            <SymbolView name={account.type === 'CHECKING' ? mobileIcons.bank : mobileIcons.savings}
+              size={20} tintColor={colors.primary} />
           </View>
 
           <View style={styles.headingText}>
@@ -624,11 +625,7 @@ function AccountDetailsMobileScreen() {
                 { backgroundColor: colors.incomeBackground },
               ]}
             >
-              <Text
-                style={[styles.summaryIconText, { color: colors.income }]}
-              >
-                ↙
-              </Text>
+              <SymbolView name={mobileIcons.income} size={18} tintColor={colors.income} />
             </View>
 
             <Text style={styles.summaryLabel}>Receitas</Text>
@@ -649,11 +646,7 @@ function AccountDetailsMobileScreen() {
                 { backgroundColor: colors.expenseBackground },
               ]}
             >
-              <Text
-                style={[styles.summaryIconText, { color: colors.expense }]}
-              >
-                ↗
-              </Text>
+              <SymbolView name={mobileIcons.expense} size={18} tintColor={colors.expense} />
             </View>
 
             <Text style={styles.summaryLabel}>Despesas</Text>
@@ -680,11 +673,7 @@ function AccountDetailsMobileScreen() {
           </Text>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-        >
+        <View style={styles.filters}>
           {FILTERS.map((item) => {
             const selected = filter === item.value;
 
@@ -710,7 +699,7 @@ function AccountDetailsMobileScreen() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
         {isHistoryLoading ? (
           <View style={styles.statusState}>
@@ -772,14 +761,7 @@ function AccountDetailsMobileScreen() {
                           { backgroundColor: palette.background },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.transactionIconText,
-                            { color: palette.color },
-                          ]}
-                        >
-                          {palette.icon}
-                        </Text>
+                        <SymbolView name={palette.icon} size={18} tintColor={palette.color} />
                       </View>
 
                       <View style={styles.transactionInfo}>
@@ -870,7 +852,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.4,
     marginBottom: 18,
   },
   heading: {
@@ -889,10 +870,6 @@ const styles = StyleSheet.create({
   },
   accountIconInactive: {
     backgroundColor: '#EEEEEA',
-  },
-  accountIconText: {
-    color: colors.primary,
-    fontSize: 26,
   },
   headingText: {
     flex: 1,
@@ -937,13 +914,14 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     color: '#D9E8E0',
+    fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '600',
   },
   balanceAmount: {
     color: '#FFFFFF',
     fontSize: 34,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.7,
     marginTop: 14,
     marginBottom: 18,
@@ -991,7 +969,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   historyCount: {
     color: colors.secondary,
@@ -1054,10 +1032,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
-  summaryIconText: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
   summaryLabel: {
     color: colors.secondary,
     fontSize: 12,
@@ -1066,7 +1040,7 @@ const styles = StyleSheet.create({
   summaryValue: {
     marginTop: 6,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   summaryHint: {
@@ -1075,10 +1049,14 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     paddingBottom: 16,
   },
   filterChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
@@ -1132,10 +1110,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  transactionIconText: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
   transactionInfo: {
     flex: 1,
     minWidth: 0,
@@ -1153,7 +1127,7 @@ const styles = StyleSheet.create({
   transactionAmount: {
     marginLeft: 10,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   statusState: {

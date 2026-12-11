@@ -496,7 +496,7 @@ export function DesktopCreditCardDetails() {
               <Pressable
                 key={invoice.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Ver detalhes da fatura de ${formatMonthYear(invoice.cycleStart)}`}
+                accessibilityLabel={`Ver detalhes da fatura de ${formatMonthYear(invoice.dueDate)}`}
                 onPress={() => openInvoice(invoice)}
                 style={({ pressed }) => [
                   styles.row,
@@ -510,7 +510,7 @@ export function DesktopCreditCardDetails() {
                     {formatInvoiceCycle(invoice)}
                   </Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>
-                    {formatMonthYear(invoice.cycleStart)}
+                    {formatMonthYear(invoice.dueDate)}
                   </Text>
                   {isHighlighted && highlight ? (
                     <View style={styles.highlightBadge}>
@@ -799,7 +799,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.8,
     fontFamily: desktopFont,
   },
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
   cardLabel: {
     color: desktopColors.text,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   scheduleRow: {
@@ -968,14 +968,12 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   limitValue: {
     color: desktopColors.text,
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1015,7 +1013,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   sectionHint: {
@@ -1045,8 +1043,6 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   row: {
@@ -1125,9 +1121,8 @@ const styles = StyleSheet.create({
   highlightBadgeText: {
     color: desktopColors.primary,
     fontSize: 8,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   dateText: {
@@ -1198,9 +1193,8 @@ const styles = StyleSheet.create({
   overdueText: {
     color: desktopColors.expense,
     fontSize: 8,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   purchasesError: {
@@ -1218,7 +1212,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   tableState: {
@@ -1243,7 +1237,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1278,7 +1272,7 @@ const styles = StyleSheet.create({
   stateButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   disclaimer: {

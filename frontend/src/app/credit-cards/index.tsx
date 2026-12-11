@@ -417,62 +417,6 @@ function CreditCardsMobileScreen() {
           </View>
         </View>
 
-        {cards.length > 0 ? (
-          <>
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryHeader}>
-                <View style={styles.summaryIcon}>
-                  <SymbolView
-                    name={CARD_ICON}
-                    size={20}
-                    tintColor="#FFFFFF"
-                  />
-                </View>
-                <Text style={styles.summaryLabel}>Limite dos cartões manuais</Text>
-              </View>
-
-              <Text
-                style={styles.summaryAmount}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {maskMoney(formatCurrency(summary.totalLimit), hidden)}
-              </Text>
-
-              <View style={styles.summaryStats}>
-                <View style={styles.summaryStat}>
-                  <Text style={styles.summaryStatLabel}>Comprometido</Text>
-                  <Text style={styles.summaryStatValue} numberOfLines={1}>
-                    {maskMoney(formatCurrency(summary.committedLimit), hidden)}
-                  </Text>
-                </View>
-
-                <View style={styles.summaryDivider} />
-
-                <View style={styles.summaryStat}>
-                  <Text style={styles.summaryStatLabel}>Disponível</Text>
-                  <Text
-                    style={[
-                      styles.summaryStatValue,
-                      styles.summaryStatValueAvailable,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {maskMoney(formatCurrency(summary.availableLimit), hidden)}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.summaryHint}>
-                {activeCards.length}{' '}
-                {activeCards.length === 1 ? 'cartão ativo' : 'cartões ativos'}.
-                Indicadores apenas informativos.
-              </Text>
-            </View>
-
-          </>
-        ) : null}
-
         {loadError ? (
           <InlineFeedback
             variant="error"
@@ -577,10 +521,60 @@ function CreditCardsMobileScreen() {
           </View>
         )}
 
-        <Text style={styles.disclaimer}>
-          Compras no cartão não reduzem o saldo da conta; o saldo é reduzido
-          apenas no pagamento da fatura.
-        </Text>
+        {cards.length > 0 ? (
+          <>
+            <View style={styles.summaryCard}>
+              <View style={styles.summaryHeader}>
+                <View style={styles.summaryIcon}>
+                  <SymbolView
+                    name={CARD_ICON}
+                    size={20}
+                    tintColor="#FFFFFF"
+                  />
+                </View>
+                <Text style={styles.summaryLabel}>Limite dos cartões manuais</Text>
+              </View>
+
+              <Text
+                style={styles.summaryAmount}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {maskMoney(formatCurrency(summary.totalLimit), hidden)}
+              </Text>
+
+              <View style={styles.summaryStats}>
+                <View style={styles.summaryStat}>
+                  <Text style={styles.summaryStatLabel}>Comprometido</Text>
+                  <Text style={styles.summaryStatValue} numberOfLines={1}>
+                    {maskMoney(formatCurrency(summary.committedLimit), hidden)}
+                  </Text>
+                </View>
+
+                <View style={styles.summaryDivider} />
+
+                <View style={styles.summaryStat}>
+                  <Text style={styles.summaryStatLabel}>Disponível</Text>
+                  <Text
+                    style={[
+                      styles.summaryStatValue,
+                      styles.summaryStatValueAvailable,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {maskMoney(formatCurrency(summary.availableLimit), hidden)}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.summaryHint}>
+                {activeCards.length}{' '}
+                {activeCards.length === 1 ? 'cartão ativo' : 'cartões ativos'}
+              </Text>
+            </View>
+
+          </>
+        ) : null}
       </ScrollView>
 
       {formTarget ? (
@@ -971,8 +965,6 @@ const styles = StyleSheet.create({
     color: '#B9D3C6',
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   summaryStatValue: {
@@ -1251,8 +1243,6 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   invoiceValue: {
@@ -1290,9 +1280,8 @@ const styles = StyleSheet.create({
   overdueText: {
     color: colors.danger,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: mobileFont,
   },
   invoiceEmpty: {
@@ -1329,14 +1318,6 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 11,
     fontWeight: '700',
-    fontFamily: mobileFont,
-  },
-  disclaimer: {
-    marginTop: 22,
-    color: colors.secondary,
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: 'center',
     fontFamily: mobileFont,
   },
 });

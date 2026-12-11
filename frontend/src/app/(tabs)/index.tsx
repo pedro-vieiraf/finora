@@ -331,7 +331,6 @@ function MobileDashboardScreen() {
           <MobileScreenHeader
             eyebrow="finora"
             title="Dashboard"
-            subtitle="Seu controle financeiro"
           />
 
           <View style={styles.loadingState}>
@@ -353,7 +352,6 @@ function MobileDashboardScreen() {
         <MobileScreenHeader
           eyebrow="finora"
           title="Dashboard"
-          subtitle="Seu controle financeiro"
           loading={refreshing}
         />
 
@@ -473,15 +471,6 @@ function MobileDashboardScreen() {
 
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
-            <View
-              style={[
-                styles.summaryIcon,
-                { backgroundColor: COLORS.incomeBackground },
-              ]}
-            >
-              <SymbolView name={mobileIcons.income} size={19} tintColor={COLORS.income} />
-            </View>
-
             <Text style={styles.summaryLabel}>Receitas</Text>
             <Text
               style={[styles.summaryValue, { color: COLORS.income }]}
@@ -494,15 +483,6 @@ function MobileDashboardScreen() {
           </View>
 
           <View style={styles.summaryCard}>
-            <View
-              style={[
-                styles.summaryIcon,
-                { backgroundColor: COLORS.expenseBackground },
-              ]}
-            >
-              <SymbolView name={mobileIcons.expense} size={19} tintColor={COLORS.expense} />
-            </View>
-
             <Text style={styles.summaryLabel}>Despesas</Text>
             <Text
               style={[styles.summaryValue, { color: COLORS.expense }]}
@@ -774,6 +754,7 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontFamily: mobileFont,
+    fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '600',
     color: '#D9E8E0',
@@ -792,7 +773,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     marginTop: 14,
     fontSize: 34,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: -0.6,
     fontVariant: ['tabular-nums'],
@@ -814,6 +795,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   balanceFooterText: {
+    fontVariant: ['tabular-nums'],
     fontSize: 11,
     fontWeight: '600',
     color: '#D9E8E0',
@@ -828,7 +810,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontFamily: mobileFont,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
   },
   sectionAction: { minHeight: mobileTouchTarget, justifyContent: 'center', paddingHorizontal: 4 },
@@ -881,14 +863,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 16,
   },
-  summaryIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
   summaryLabel: {
     fontFamily: mobileFont,
     fontSize: 12,
@@ -899,7 +873,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     marginTop: 6,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   resultCard: {
@@ -920,7 +894,7 @@ const styles = StyleSheet.create({
   resultLabel: {
     fontFamily: mobileFont,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
   },
   resultHint: {
@@ -931,7 +905,7 @@ const styles = StyleSheet.create({
   resultValue: {
     fontFamily: mobileFont,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   listCard: {
@@ -979,7 +953,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
     maxWidth: '45%',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     fontVariant: ['tabular-nums'],
   },
@@ -1015,7 +989,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     marginLeft: 10,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   emptyCard: {

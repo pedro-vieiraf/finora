@@ -31,6 +31,7 @@ import {
   frequencyLabel,
   recurrenceDescription,
 } from '@/components/recurrences/recurrence-utils';
+import { TrackedSubscriptionsSection } from '@/components/recurrences/tracked-subscriptions-section';
 import { useAccounts } from '@/contexts/accounts-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
@@ -300,7 +301,6 @@ function RecurrenceRow({
 
 export function DesktopRecurrences() {
   const { showToast } = useFeedback();
-  const { hidden } = usePrivacy();
   const {
     accounts,
     refreshAccounts,
@@ -451,18 +451,6 @@ export function DesktopRecurrences() {
           ? '1 assinatura cadastrada'
           : `${summary.totalCount} assinaturas cadastradas`,
       icon: 'recurrence' as const,
-    },
-    {
-      key: 'monthly',
-      label: 'Valor recorrente mensal',
-      value: maskMoney(formatCurrency(summary.monthlyExpenseTotal), hidden),
-      hint:
-        summary.monthlyExpenseCount === 0
-          ? 'Nenhuma despesa mensal ativa'
-          : summary.monthlyExpenseCount === 1
-            ? '1 despesa mensal ativa em BRL'
-            : `${summary.monthlyExpenseCount} despesas mensais ativas em BRL`,
-      icon: 'calendar' as const,
     },
     {
       key: 'upcoming',
@@ -678,6 +666,8 @@ export function DesktopRecurrences() {
           </Pressable>
         </View>
       </View>
+
+      <TrackedSubscriptionsSection desktop />
 
       <View style={styles.summaryGrid}>
         {summaryCards.map((card) => (
@@ -1129,7 +1119,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -1181,7 +1171,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   buttonDisabled: {
@@ -1215,15 +1205,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textSecondary,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   summaryValue: {
     marginTop: 6,
     color: desktopColors.text,
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1366,7 +1354,7 @@ const styles = StyleSheet.create({
   tableTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   tableSubtitle: {
@@ -1399,9 +1387,7 @@ const styles = StyleSheet.create({
   headCell: {
     color: desktopColors.textMuted,
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   descriptionCell: {
@@ -1558,7 +1544,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1587,7 +1573,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   stateCard: {
@@ -1613,7 +1599,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1642,7 +1628,7 @@ const styles = StyleSheet.create({
   stateButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   disclaimer: {

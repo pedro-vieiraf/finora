@@ -447,60 +447,6 @@ export function DesktopCreditCards() {
         </Pressable>
       </View>
 
-      {cards.length > 0 ? (
-        <>
-          <View style={styles.summaryCard}>
-            <View style={styles.summaryMain}>
-              <View style={styles.summaryIcon}>
-                <Icon name="card" size={22} color={desktopColors.primary} />
-              </View>
-
-              <View style={styles.summaryTexts}>
-                <Text style={styles.summaryLabel}>Limite dos cartões manuais</Text>
-                <Text
-                  style={styles.summaryValue}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {maskMoney(formatCurrency(summary.totalLimit), hidden)}
-                </Text>
-                <Text style={styles.summaryHint}>
-                  {activeCards.length}{' '}
-                  {activeCards.length === 1
-                    ? 'cartão ativo'
-                    : 'cartões ativos'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.summaryStats}>
-              <View style={styles.summaryStat}>
-                <Text style={styles.summaryStatLabel}>Comprometido</Text>
-                <Text style={styles.summaryStatValue} numberOfLines={1}>
-                  {maskMoney(formatCurrency(summary.committedLimit), hidden)}
-                </Text>
-              </View>
-
-              <View style={styles.summaryStatDivider} />
-
-              <View style={styles.summaryStat}>
-                <Text style={styles.summaryStatLabel}>Disponível</Text>
-                <Text
-                  style={[
-                    styles.summaryStatValue,
-                    styles.summaryStatValueAvailable,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {maskMoney(formatCurrency(summary.availableLimit), hidden)}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-        </>
-      ) : null}
-
       {loadError ? (
         <InlineFeedback
           variant="error"
@@ -578,10 +524,59 @@ export function DesktopCreditCards() {
         </>
       )}
 
-      <Text style={styles.disclaimer}>
-        As compras no cartão não reduzem o saldo da conta; o saldo é reduzido
-        apenas no pagamento da fatura.
-      </Text>
+      {cards.length > 0 ? (
+        <>
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryMain}>
+              <View style={styles.summaryIcon}>
+                <Icon name="card" size={22} color={desktopColors.primary} />
+              </View>
+
+              <View style={styles.summaryTexts}>
+                <Text style={styles.summaryLabel}>Limite dos cartões manuais</Text>
+                <Text
+                  style={styles.summaryValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {maskMoney(formatCurrency(summary.totalLimit), hidden)}
+                </Text>
+                <Text style={styles.summaryHint}>
+                  {activeCards.length}{' '}
+                  {activeCards.length === 1
+                    ? 'cartão ativo'
+                    : 'cartões ativos'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryStats}>
+              <View style={styles.summaryStat}>
+                <Text style={styles.summaryStatLabel}>Comprometido</Text>
+                <Text style={styles.summaryStatValue} numberOfLines={1}>
+                  {maskMoney(formatCurrency(summary.committedLimit), hidden)}
+                </Text>
+              </View>
+
+              <View style={styles.summaryStatDivider} />
+
+              <View style={styles.summaryStat}>
+                <Text style={styles.summaryStatLabel}>Disponível</Text>
+                <Text
+                  style={[
+                    styles.summaryStatValue,
+                    styles.summaryStatValueAvailable,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {maskMoney(formatCurrency(summary.availableLimit), hidden)}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+        </>
+      ) : null}
 
       <Modal
         transparent
@@ -977,7 +972,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -1004,7 +999,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   buttonDisabled: {
@@ -1046,15 +1041,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   summaryValue: {
     marginTop: 4,
     color: desktopColors.primary,
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -1.1,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1078,15 +1071,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   summaryStatValue: {
     marginTop: 4,
     color: desktopColors.text,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },
@@ -1124,7 +1115,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   sectionHint: {
@@ -1258,15 +1249,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   limitValue: {
     marginTop: 4,
     color: desktopColors.text,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1340,15 +1329,13 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   invoiceValue: {
     marginTop: 3,
     color: desktopColors.text,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },
@@ -1379,9 +1366,8 @@ const styles = StyleSheet.create({
   overdueText: {
     color: desktopColors.expense,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   invoiceEmpty: {
@@ -1411,7 +1397,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1443,7 +1429,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: desktopColors.primary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   overlay: {
@@ -1479,13 +1465,5 @@ const styles = StyleSheet.create({
   },
   rowMenuDangerText: {
     color: desktopColors.expense,
-  },
-  disclaimer: {
-    marginTop: 4,
-    color: desktopColors.textMuted,
-    fontSize: 11,
-    lineHeight: 17,
-    textAlign: 'center',
-    fontFamily: desktopFont,
   },
 });

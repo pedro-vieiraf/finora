@@ -206,7 +206,11 @@ export function DesktopDashboardInvoiceEvolution() {
                   >
                     <View style={styles.barsRow}>
                       <View
-                        style={[styles.bar, { height: barHeight(point.total) }]}
+                        style={[
+                          styles.bar,
+                          (selectedMonth ?? evolution[0]?.key) === point.key && styles.barHighlighted,
+                          { height: barHeight(point.total) },
+                        ]}
                       />
                     </View>
                     <Text style={styles.chartLabel}>
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
     fontFamily: desktopFont,
   },
@@ -414,10 +418,11 @@ const styles = StyleSheet.create({
   bar: {
     width: '58%',
     maxWidth: 40,
-    borderTopLeftRadius: 5,
-    borderTopRightRadius: 5,
-    backgroundColor: desktopColors.primary,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    backgroundColor: '#78897E',
   },
+  barHighlighted: { backgroundColor: desktopColors.primary },
   chartLabel: {
     color: desktopColors.textMuted,
     fontSize: 10,

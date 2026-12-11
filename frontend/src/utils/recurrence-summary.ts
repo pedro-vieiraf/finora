@@ -165,3 +165,13 @@ export function summarizeRecurrences(
     upcomingWindowDays: UPCOMING_WINDOW_DAYS,
   };
 }
+
+export function sumMonthlySubscriptions(
+  manualTotal: number,
+  tracked: readonly { amount: number; currency: string }[],
+): number {
+  return tracked.reduce(
+    (cents, charge) => cents + (charge.currency === 'BRL' ? Math.round(charge.amount * 100) : 0),
+    Math.round(manualTotal * 100),
+  ) / 100;
+}

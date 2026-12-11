@@ -2,20 +2,26 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
+import { desktopFont } from '@/components/desktop/desktop-theme';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { formatCurrency, formatRecurrenceDate } from '@/components/recurrences/recurrence-utils';
 import { mobileColors, mobileFont, mobileRadius } from '@/constants/mobile-theme';
 import { useFeedback } from '@/contexts/feedback-context';
+import { useRecurrences } from '@/contexts/recurrences-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import {
   getTrackedSubscriptions, removeTrackedSubscription, type TrackedSubscription,
 } from '@/services/tracked-subscriptions-api';
 import { maskMoney } from '@/utils/privacy';
+import { summarizeRecurrences, sumMonthlySubscriptions } from '@/utils/recurrence-summary';
 
-export function TrackedSubscriptionsSection() {
+export function TrackedSubscriptionsSection({ desktop = false }: { desktop?: boolean }) {
+  const font = { fontFamily: desktop ? desktopFont : mobileFont };
   const { hidden } = usePrivacy();
+  const { recurrences, loading: loadingManual, error: manualError } = useRecurrences();
   const { showToast } = useFeedback();
   const [subscriptions, setSubscriptions] = useState<TrackedSubscription[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -23,6 +29,7 @@ export function TrackedSubscriptionsSection() {
     void getTrackedSubscriptions().then((loaded) => {
       if (!active) return;
       setSubscriptions(loaded);
+      setLoaded(true);
       setUnavailable(false);
     }).catch(() => {
       if (active) setUnavailable(true);
@@ -39,30 +46,46 @@ export function TrackedSubscriptionsSection() {
     }
   }
 
-  if (unavailable && subscriptions.length === 0) {
-    return <InlineFeedback variant="warning" message="Assinaturas do Open Finance indisponíveis." />;
-  }
-  if (subscriptions.length === 0) return null;
+  const { monthlyExpenseTotal } = summarizeRecurrences(recurrences);
+  const total = sumMonthlySubscriptions(monthlyExpenseTotal, subscriptions);
+  const loading = (loadingManual && recurrences.length === 0) || (!loaded && !unavailable);
+  const partial = !!manualError || unavailable;
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.title}>Acompanhadas pelo Open Finance</Text>
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={[styles.title, font]}>Total mensal de assinaturas</Text>
+        <Text accessibilityLiveRegion="polite" style={[styles.total, font]}>
+          {loading ? 'Calculando…' : maskMoney(formatCurrency(total, 'BRL'), hidden)}
+        </Text>
+        <Text style={[styles.meta, font]}>
+          {partial ? 'Estimativa parcial com os dados disponíveis' : 'Estimativa em reais de cobranças mensais ativas'}
+        </Text>
+      </View>
+      {subscriptions.length > 0 ? (
+        <Text accessibilityRole="header" style={[styles.title, font]}>Acompanhadas pelo Open Finance</Text>
+      ) : null}
       {unavailable ? (
         <InlineFeedback variant="warning" message="Não foi possível atualizar as cobranças." />
       ) : null}
       {subscriptions.map((item) => (
         <View key={item.id} style={styles.card}>
-          <Text style={styles.title}>{item.description}</Text>
-          <Text style={styles.meta}>
-            {item.accountLabel} · {item.source === 'CARD' ? 'Cartão' : 'Conta'}
-          </Text>
-          <Text style={styles.meta}>
-            Última cobrança em {formatRecurrenceDate(item.lastChargeDate)} · {maskMoney(formatCurrency(item.amount, item.currency), hidden)}
-          </Text>
-          <Text style={styles.meta}>Próxima prevista em {formatRecurrenceDate(item.nextChargeDate)}</Text>
-          {!item.sourceAvailable ? <Text style={styles.meta}>Fonte temporariamente indisponível.</Text> : null}
+          <View style={styles.row}>
+            <View style={styles.identity}>
+              <Text style={[styles.title, font]}>{item.description}</Text>
+              <Text style={[styles.meta, font]}>
+                {item.accountLabel} · {item.source === 'CARD' ? 'Cartão' : 'Conta'}
+              </Text>
+            </View>
+            <Text style={[styles.amount, font]}>
+              {maskMoney(formatCurrency(item.amount, item.currency), hidden)}
+            </Text>
+          </View>
+          <Text style={[styles.next, font]}>Próxima prevista · {formatRecurrenceDate(item.nextChargeDate)}</Text>
+          <Text style={[styles.meta, font]}>Última cobrança · {formatRecurrenceDate(item.lastChargeDate)}</Text>
+          {!item.sourceAvailable ? <Text style={[styles.meta, font]}>Cobranças ainda não atualizadas</Text> : null}
           <Pressable accessibilityRole="button" onPress={() => void stopTracking(item.id)} style={styles.button}>
-            <Text style={styles.action}>Parar de acompanhar</Text>
+            <Text style={[styles.action, font]}>Parar de acompanhar</Text>
           </Pressable>
         </View>
       ))}
@@ -71,8 +94,14 @@ export function TrackedSubscriptionsSection() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 10, marginBottom: 18 },
-  card: { padding: 14, gap: 6, borderRadius: mobileRadius.medium, backgroundColor: mobileColors.surface },
+  section: { gap: 12, marginBottom: 16 },
+  card: { padding: 16, gap: 8, borderRadius: mobileRadius.medium, backgroundColor: mobileColors.surface,
+    borderWidth: 1, borderColor: mobileColors.border },
+  total: { color: mobileColors.primary, fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  identity: { flex: 1, gap: 4 },
+  amount: { color: mobileColors.text, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  next: { color: mobileColors.primary, fontWeight: '600', fontVariant: ['tabular-nums'] },
   title: { color: mobileColors.text, fontFamily: mobileFont, fontWeight: '700' },
   meta: { color: mobileColors.textSecondary, fontFamily: mobileFont },
   button: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

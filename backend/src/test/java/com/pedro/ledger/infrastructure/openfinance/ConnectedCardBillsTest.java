@@ -43,11 +43,16 @@ class ConnectedCardBillsTest {
     var pending = new PluggyClient.Transaction("pending", card, "Pendente", now, "BRL", BigDecimal.TEN,
         null, "DEBIT", "PENDING");
     var unbilled = new PluggyClient.Transaction("subscription", card, "Assinatura", now, "BRL",
-        BigDecimal.TEN, null, "DEBIT", "POSTED");
+        BigDecimal.TEN, null, "DEBIT", "POSTED", "PAGAMENTO", null);
     var pendingBilled = new PluggyClient.Transaction("pending-billed", card, "Mensalidade", now, "BRL",
         BigDecimal.TEN, null, "DEBIT", "PENDING", null,
         new PluggyClient.CardTransactionMetadata("current", 1, 1, null, null));
-    var page = new PluggyClient.TransactionPage(List.of(assigned, pending, unbilled, pendingBilled), "?after=next");
+    var billPayment = new PluggyClient.Transaction("bill-payment", card, "Pagamento", now, "BRL",
+        BigDecimal.TEN, null, "DEBIT", "POSTED", "PAGAMENTO_FATURA", null);
+    var future = new PluggyClient.Transaction("future", card, "Parcela futura", now.plusSeconds(86400), "BRL",
+        BigDecimal.TEN, null, "DEBIT", "PENDING");
+    var page = new PluggyClient.TransactionPage(
+        List.of(assigned, pending, unbilled, pendingBilled, billPayment, future), "?after=next");
     when(client.listTransactions(card, cutoff, today.plusMonths(6))).thenReturn(page);
     when(client.nextPage(page)).thenReturn(new PluggyClient.TransactionPage(List.of(assigned), null));
 
@@ -57,6 +62,8 @@ class ConnectedCardBillsTest {
       assertThat(result.bankName()).isEqualTo("Nubank");
       assertThat(result.nextDueDate()).isEqualTo("2026-12-12");
       assertThat(result.openBalance()).isEqualByComparingTo("35.00");
+      assertThat(result.purchases()).extracting(ConnectedCardBills.Entry::id)
+          .containsExactlyInAnyOrder("purchase", "pending", "subscription", "pending-billed");
       assertThat(result.bills()).singleElement().satisfies(bill -> {
         assertThat(bill.dueDate()).isEqualTo("2026-11-12");
         assertThat(bill.total()).isEqualByComparingTo("50.00");

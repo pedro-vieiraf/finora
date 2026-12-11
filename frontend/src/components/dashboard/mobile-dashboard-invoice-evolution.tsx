@@ -182,6 +182,7 @@ export function MobileDashboardInvoiceEvolution() {
                     <View
                       style={[
                         styles.fill,
+                        (selectedMonth ?? evolution[0]?.key) === point.key && styles.fillHighlighted,
                         { width: `${Math.round(ratio * 100)}%` },
                       ]}
                     />
@@ -348,9 +349,10 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    borderRadius: 999,
-    backgroundColor: colors.primary,
+    borderRadius: 4,
+    backgroundColor: '#78897E',
   },
+  fillHighlighted: { backgroundColor: colors.primary },
   amount: {
     minWidth: 92,
     maxWidth: '48%',

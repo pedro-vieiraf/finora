@@ -131,10 +131,10 @@ const styles = StyleSheet.create({
     backgroundColor: mobileColors.background,
   },
   panel: {
-    width: '100%', maxWidth: 420, padding: 24, gap: 16, borderRadius: 18,
-    backgroundColor: mobileColors.surface,
+    width: '100%', maxWidth: 420, padding: 24, gap: 16, borderRadius: 16,
+    backgroundColor: mobileColors.surface, borderWidth: 1, borderColor: mobileColors.border,
   },
-  title: { fontFamily: mobileFont, fontSize: 22, fontWeight: '700', color: mobileColors.text },
+  title: { fontFamily: mobileFont, fontSize: 24, fontWeight: '600', color: mobileColors.text },
   input: {
     minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10,
     borderColor: mobileColors.borderStrong, color: mobileColors.text, fontFamily: mobileFont,

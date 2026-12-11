@@ -1,3 +1,6 @@
+import { SymbolView } from 'expo-symbols';
+
+import { mobileIcons } from '@/constants/mobile-icons';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -178,7 +181,7 @@ function RecurrencesMobileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <MobileScreenHeader
-          eyebrow="finora / planejamento"
+          eyebrow="Finora"
           title="Assinaturas"
           subtitle="Acompanhe cobranças do Open Finance e organize recorrências manuais."
           primaryAction={{
@@ -325,18 +328,8 @@ function RecurrencesMobileScreen() {
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.iconText,
-                          {
-                            color: isIncome
-                              ? COLORS.income
-                              : COLORS.expense,
-                          },
-                        ]}
-                      >
-                        {isIncome ? '↙' : '↗'}
-                      </Text>
+                      <SymbolView name={isIncome ? mobileIcons.income : mobileIcons.expense}
+                        size={18} tintColor={isIncome ? COLORS.income : COLORS.expense} />
                     </View>
 
                     <View style={styles.cardInfo}>
@@ -454,7 +447,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     color: COLORS.primary,
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 4,
   },
   summaryDivider: {
@@ -569,10 +562,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  iconText: {
-    fontSize: 19,
-    fontWeight: '700',
-  },
   cardInfo: {
     flex: 1,
     minWidth: 0,
@@ -596,7 +585,7 @@ const styles = StyleSheet.create({
     fontFamily: mobileFont,
     marginLeft: 10,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   cardFooter: {

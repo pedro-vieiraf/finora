@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.9,
     fontFamily: desktopFont,
   },
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   buttonDisabled: {
@@ -929,17 +929,16 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     color: desktopColors.textMuted,
+    fontVariant: ['tabular-nums'],
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   balanceValue: {
     marginTop: 4,
     color: desktopColors.primary,
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -1.1,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -950,6 +949,7 @@ const styles = StyleSheet.create({
   balanceHint: {
     marginTop: 2,
     color: desktopColors.textSecondary,
+    fontVariant: ['tabular-nums'],
     fontSize: 11,
     fontFamily: desktopFont,
   },
@@ -965,13 +965,14 @@ const styles = StyleSheet.create({
   balanceStatValue: {
     color: desktopColors.text,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
   },
   balanceStatLabel: {
     marginTop: 2,
     color: desktopColors.textMuted,
+    fontVariant: ['tabular-nums'],
     fontSize: 10,
     fontFamily: desktopFont,
   },
@@ -1006,7 +1007,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   sectionHint: {
@@ -1146,17 +1147,16 @@ const styles = StyleSheet.create({
   },
   accountBalanceLabel: {
     color: desktopColors.textMuted,
+    fontVariant: ['tabular-nums'],
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   accountBalance: {
     marginTop: 4,
     color: desktopColors.text,
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1196,7 +1196,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1225,7 +1225,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   overlay: {

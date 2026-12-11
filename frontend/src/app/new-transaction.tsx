@@ -570,10 +570,9 @@ export default function NewTransactionScreen() {
           )}
 
           <View style={styles.notice}>
-            <Text style={styles.noticeTitle}>Importante</Text>
+            <Text style={styles.noticeTitle}>Efeito no saldo</Text>
             <Text style={styles.noticeText}>
-              O saldo da conta muda ao salvar a transação. Transferências movimentam as duas contas e não representam
-              receita nem despesa no resumo financeiro.
+              Transferências movimentam as duas contas. O resumo mantém os valores de receita e despesa.
             </Text>
           </View>
 
@@ -803,14 +802,13 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
+    fontWeight: '700',
     color: COLORS.primary,
     marginBottom: 4,
   },
   title: {
     fontSize: 27,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
   },
   subtitle: {
@@ -860,7 +858,7 @@ const styles = StyleSheet.create({
   },
   typeButtonTextSelected: {
     color: COLORS.primary,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   amountContainer: {
     minHeight: 66,
@@ -882,8 +880,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     paddingVertical: 14,
+    fontVariant: ['tabular-nums'],
     fontSize: 29,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
   },
   helperText: {
@@ -977,7 +976,7 @@ const styles = StyleSheet.create({
   },
   categoryButtonTextSelected: {
     color: COLORS.primary,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   warningText: {
     fontSize: 13,
@@ -992,7 +991,7 @@ const styles = StyleSheet.create({
   },
   noticeTitle: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.primary,
     marginBottom: 5,
   },
@@ -1016,7 +1015,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   buttonPressed: {
     opacity: 0.82,

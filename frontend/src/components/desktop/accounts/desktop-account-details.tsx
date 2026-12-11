@@ -1288,7 +1288,7 @@ const styles = StyleSheet.create({
   title: {
     color: desktopColors.text,
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.8,
     fontFamily: desktopFont,
   },
@@ -1401,7 +1401,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   balanceCard: {
@@ -1438,17 +1438,16 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     color: desktopColors.textMuted,
+    fontVariant: ['tabular-nums'],
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   balanceValue: {
     marginTop: 4,
     color: desktopColors.primary,
     fontSize: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -1.1,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1459,6 +1458,7 @@ const styles = StyleSheet.create({
   balanceHint: {
     marginTop: 2,
     color: desktopColors.textSecondary,
+    fontVariant: ['tabular-nums'],
     fontSize: 11,
     fontFamily: desktopFont,
   },
@@ -1469,6 +1469,7 @@ const styles = StyleSheet.create({
   },
   balanceSideText: {
     color: desktopColors.textMuted,
+    fontVariant: ['tabular-nums'],
     fontSize: 11,
     fontWeight: '600',
     fontFamily: desktopFont,
@@ -1484,7 +1485,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: desktopColors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   sectionHint: {
@@ -1525,7 +1526,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
     fontFamily: desktopFont,
@@ -1558,8 +1559,6 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   monthControl: {
@@ -1681,8 +1680,6 @@ const styles = StyleSheet.create({
     color: desktopColors.textMuted,
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
     fontFamily: desktopFont,
   },
   row: {
@@ -1810,7 +1807,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: desktopColors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     fontFamily: desktopFont,
   },
@@ -1845,7 +1842,7 @@ const styles = StyleSheet.create({
   stateButtonText: {
     color: desktopColors.primary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: desktopFont,
   },
   disclaimer: {

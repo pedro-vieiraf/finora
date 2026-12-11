@@ -21,7 +21,7 @@ import { MobileScreenHeader } from '@/components/mobile/mobile-screen-header';
 import { useFeedback } from '@/contexts/feedback-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 import { mobileIcons } from '@/constants/mobile-icons';
-import { mobileColors, mobileFont, mobileLayout } from '@/constants/mobile-theme';
+import { mobileColors, mobileLayout } from '@/constants/mobile-theme';
 import {
   createCategory,
   deleteCategory,
@@ -286,26 +286,12 @@ function CategoriesMobileScreen() {
           <MobileScreenHeader
             eyebrow="finora"
             title="Categorias"
-            subtitle="Organize e gerencie as categorias das suas movimentações financeiras."
             primaryAction={{
               accessibilityLabel: 'Adicionar categoria',
               onPress: openCreateForm,
               disabled: actionsDisabled,
             }}
           />
-
-          <View style={styles.summaryCard}>
-            <View style={styles.summaryIcon}>
-              <Text style={styles.summaryIconText}>▦</Text>
-            </View>
-
-            <View style={styles.summaryContent}>
-              <Text style={styles.summaryLabel}>Categorias cadastradas</Text>
-              <Text style={styles.summaryAmount}>
-                {categories.length}
-              </Text>
-            </View>
-          </View>
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Suas categorias</Text>
@@ -362,15 +348,12 @@ function CategoriesMobileScreen() {
                     >
                       <View style={styles.categoryHeader}>
                         <View style={styles.categoryIcon}>
-                          <Text style={styles.categoryIconText}>#</Text>
+                          <SymbolView name={mobileIcons.category} size={18} tintColor={colors.primary} />
                         </View>
 
                         <View style={styles.categoryDetails}>
                           <Text style={styles.categoryName} numberOfLines={2}>
                             {category.name}
-                          </Text>
-                          <Text style={styles.categoryCaption}>
-                            Categoria financeira
                           </Text>
                         </View>
                       </View>
@@ -378,9 +361,6 @@ function CategoriesMobileScreen() {
                       <View style={styles.categoryDivider} />
 
                       <View style={styles.categoryFooter}>
-                        <Text style={styles.categoryFooterLabel}>
-                          Gerenciar categoria
-                        </Text>
 
                         <View style={styles.categoryActions}>
                           <Pressable
@@ -578,46 +558,6 @@ const styles = StyleSheet.create({
     paddingTop: mobileLayout.contentPaddingTop,
     paddingBottom: mobileLayout.contentPaddingBottom,
   },
-  summaryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: 20,
-    marginBottom: 30,
-  },
-  summaryIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  summaryIconText: {
-    color: colors.primary,
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  summaryContent: {
-    flex: 1,
-  },
-  summaryLabel: {
-    color: colors.secondary,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  summaryAmount: {
-    fontFamily: mobileFont,
-    fontVariant: ['tabular-nums'],
-    color: colors.text,
-    fontSize: 25,
-    fontWeight: '700',
-    marginTop: 4,
-  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -670,11 +610,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryIconText: {
-    color: colors.primary,
-    fontSize: 23,
-    fontWeight: '600',
-  },
   categoryDetails: {
     flex: 1,
   },
@@ -682,11 +617,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     fontWeight: '700',
-  },
-  categoryCaption: {
-    color: colors.secondary,
-    fontSize: 12,
-    marginTop: 4,
   },
   categoryDivider: {
     height: 1,
@@ -696,13 +626,8 @@ const styles = StyleSheet.create({
   categoryFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     gap: 10,
-  },
-  categoryFooterLabel: {
-    flex: 1,
-    color: colors.secondary,
-    fontSize: 11,
   },
   categoryActions: {
     flexDirection: 'row',

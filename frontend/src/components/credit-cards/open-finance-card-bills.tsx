@@ -5,9 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { desktopFont } from '@/components/desktop/desktop-theme';
 import { mobileColors, mobileFont, mobileRadius } from '@/constants/mobile-theme';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
+import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import { usePrivacy } from '@/contexts/privacy-context';
 import type {
   OpenFinanceBill,
+  OpenFinanceBillEntry,
   OpenFinanceCard,
 } from '@/services/open-finance-card-bills-api';
 import { formatDateKey, formatMonthYear } from '@/utils/credit-cards';
@@ -26,18 +28,15 @@ function formatAmount(amount: number | null, currency: string | null, hidden: bo
 function BillRow({
   bill,
   cardId,
-  allowTracking,
   fontFamily,
   hidden,
 }: {
   bill: OpenFinanceBill;
   cardId: string;
-  allowTracking: boolean;
   fontFamily: string;
   hidden: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [selectedCharge, setSelectedCharge] = useState<string | null>(null);
   const textFont = { fontFamily };
   const date = formatDateKey(bill.dueDate);
 
@@ -88,64 +87,100 @@ function BillRow({
             <Text style={[styles.meta, textFont]}>
               O banco não retornou lançamentos vinculados a esta fatura no período.
             </Text>
-          ) : bill.entries.map((entry) => {
-            const description = entry.description || 'Lançamento do cartão';
-            const canRegister = allowTracking && entry.subscriptionEligible === true;
-            const expandedCharge = selectedCharge === entry.id;
-            const row = (
-              <>
-                <View style={styles.detailLabel}>
-                  <Text style={[styles.entryName, textFont]}>{description}</Text>
-                  <Text style={[styles.meta, textFont]}>
-                    {[
-                      entry.date ? formatDateKey(entry.date.slice(0, 10)) : null,
-                      entry.direction === 'CREDIT' ? 'Crédito' : entry.direction === 'DEBIT' ? 'Débito' : null,
-                      entry.installmentNumber && entry.totalInstallments
-                        ? `Parcela ${entry.installmentNumber}/${entry.totalInstallments}` : null,
-                    ].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-                <Text style={[styles.money, textFont]}>
-                  {formatAmount(entry.amount, entry.currency ?? bill.currency, hidden)}
-                </Text>
-              </>
-            );
-
-            return (
-              <View key={entry.id} style={styles.chargeCard}>
-                {canRegister ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Detalhes de ${description}, ${formatAmount(entry.amount, entry.currency ?? bill.currency, hidden)}`}
-                    accessibilityState={{ expanded: expandedCharge }}
-                    onPress={() => setSelectedCharge(expandedCharge ? null : entry.id)}
-                    style={({ pressed }) => [styles.chargeRow, pressed && styles.pressed]}
-                  >
-                    {row}
-                    <SymbolView
-                      name={expandedCharge
-                        ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
-                        : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
-                      size={16}
-                      tintColor={mobileColors.textSecondary}
-                    />
-                  </Pressable>
-                ) : <View style={styles.chargeRow}>{row}</View>}
-                {canRegister && expandedCharge ? (
-                  <View style={styles.chargeAction}>
-                    <TrackSubscriptionButton
-                      charge={{ source: 'CARD', cardId, chargeId: entry.id }}
-                      description={description}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
+          ) : <CardPurchases entries={bill.entries} cardId={cardId} currency={bill.currency}
+            fontFamily={fontFamily} hidden={hidden} /> }
         </View>
       ) : null}
     </View>
   );
+}
+
+function CardPurchases({ entries, cardId, currency, fontFamily, hidden }: {
+  entries: OpenFinanceBillEntry[];
+  cardId: string;
+  currency: string | null;
+  fontFamily: string;
+  hidden: boolean;
+}) {
+  const [selectedCharge, setSelectedCharge] = useState<string | null>(null);
+  const textFont = { fontFamily };
+  return <>{entries.map((entry) => {
+    const description = entry.description || 'Lançamento do cartão';
+    const canRegister = entry.subscriptionEligible === true;
+    const expandedCharge = selectedCharge === entry.id;
+    const row = (
+      <>
+        <View style={styles.detailLabel}>
+          <Text style={[styles.entryName, textFont]}>{description}</Text>
+          <Text style={[styles.meta, textFont]}>
+            {[
+              entry.date ? formatDateKey(entry.date.slice(0, 10)) : null,
+              entry.direction === 'CREDIT' ? 'Crédito na fatura' : entry.direction === 'DEBIT' ? 'Cobrança no cartão' : null,
+              entry.installmentNumber && entry.totalInstallments
+                ? `Parcela ${entry.installmentNumber}/${entry.totalInstallments}` : null,
+            ].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        <Text style={[styles.money, textFont]}>
+          {formatAmount(entry.amount, entry.currency ?? currency, hidden)}
+        </Text>
+      </>
+    );
+
+    return (
+      <View key={entry.id} style={styles.chargeCard}>
+        {canRegister ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Detalhes de ${description}, ${formatAmount(entry.amount, entry.currency ?? currency, hidden)}`}
+            accessibilityState={{ expanded: expandedCharge }}
+            onPress={() => setSelectedCharge(expandedCharge ? null : entry.id)}
+            style={({ pressed }) => [styles.chargeRow, pressed && styles.pressed]}
+          >
+            {row}
+            <SymbolView
+              name={expandedCharge
+                ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
+                : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
+              size={16}
+              tintColor={mobileColors.textSecondary}
+            />
+          </Pressable>
+        ) : <View style={styles.chargeRow}>{row}</View>}
+        {canRegister && expandedCharge ? (
+          <View style={styles.chargeAction}>
+            <TrackSubscriptionButton
+              charge={{ source: 'CARD', cardId, chargeId: entry.id }}
+              description={description}
+            />
+          </View>
+        ) : null}
+      </View>
+    );
+  })}</>;
+}
+
+export function ConnectedPurchasesInTransactions({ matches, desktop = false }: {
+  matches: (entry: OpenFinanceBillEntry, card: OpenFinanceCard) => boolean;
+  desktop?: boolean;
+}) {
+  const { cards, error } = useOpenFinanceCardBills();
+  const { hidden } = usePrivacy();
+  const fontFamily = desktop ? desktopFont : mobileFont;
+  if (error && cards.length === 0) {
+    return <Text style={[styles.meta, { fontFamily }]}>Não foi possível carregar as compras no cartão.</Text>;
+  }
+  return cards.map((card) => {
+    const entries = (card.purchases ?? []).filter((entry) => matches(entry, card));
+    if (entries.length === 0) return null;
+    return (
+      <View key={card.id} style={styles.card}>
+        <Text style={[styles.billDate, { fontFamily }]}>Compras no cartão · {card.bankName}</Text>
+        <CardPurchases entries={entries} cardId={card.id} currency={card.currency}
+          fontFamily={fontFamily} hidden={hidden} />
+      </View>
+    );
+  });
 }
 
 export function OpenFinanceCardItem({
@@ -161,6 +196,9 @@ export function OpenFinanceCardItem({
   const fontFamily = desktop ? desktopFont : mobileFont;
   const textFont = { fontFamily };
 
+  const billedIds = new Set(card.bills.flatMap((bill) => bill.entries.map((entry) => entry.id)));
+  const openPurchases = (card.purchases ?? []).filter((entry) => !billedIds.has(entry.id));
+
   return (
     <View style={[styles.card, desktop && !dashboard && styles.desktopCard]}>
       <View style={styles.cardHeading}>
@@ -168,10 +206,23 @@ export function OpenFinanceCardItem({
         <Text style={[styles.sourceBadge, textFont]}>Open Finance</Text>
       </View>
       <OpenBalance card={card} fontFamily={fontFamily} hidden={hidden} dashboard={dashboard} />
+      {!dashboard ? (
+        <View style={styles.details}>
+          <Text style={[styles.detailTitle, textFont]}>Compras sem fatura emitida</Text>
+          {openPurchases.length > 0 ? (
+            <CardPurchases entries={openPurchases} cardId={card.id} currency={card.currency}
+              fontFamily={fontFamily} hidden={hidden} />
+          ) : (
+            <Text style={[styles.meta, textFont]}>
+              Nenhuma compra sem fatura foi recebida até agora.
+            </Text>
+          )}
+        </View>
+      ) : null}
       {dashboard ? null : card.bills.length === 0 ? (
         <Text style={[styles.meta, textFont]}>Nenhuma fatura disponível no período.</Text>
       ) : card.bills.map((bill) => (
-        <BillRow key={bill.id} bill={bill} cardId={card.id} allowTracking={!desktop} fontFamily={fontFamily} hidden={hidden} />
+        <BillRow key={bill.id} bill={bill} cardId={card.id} fontFamily={fontFamily} hidden={hidden} />
       ))}
     </View>
   );
