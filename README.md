@@ -8,7 +8,7 @@ Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, a
 
 - **Duplicate-safe bank imports.** The sync tracks provider transaction IDs to avoid reimporting the same transaction. The provider’s balance remains authoritative for connected accounts.
 - **Transfers are not expenses.** An internal transfer moves money between the user’s accounts without inflating spending totals.
-- **Credit card spending and cash flow stay separate.** A manual card purchase counts as spending; the linked account balance changes when the invoice is paid.
+- **Credit card spending and cash flow stay separate.** A connected card purchase counts as spending, and paying the bill only settles the debt, so it is not counted twice.
 
 ## Features
 
@@ -27,7 +27,9 @@ Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, a
 - Pending bank debits appear in the statement and expense totals. Confirmation replaces the pending entry using the same provider identifier; the bank-reported balance remains authoritative.
 - You can track a confirmed bank or card charge as a subscription to estimate the next monthly charge without generating a duplicate transaction.
 - Imported transactions preserve their original financial data. You can add a local category and custom description. A third-party Pix transfer is an expense when it represents an outgoing payment, while a reconciled transfer between your own accounts is internal.
-- Credit card purchases count as spending. For a manual credit card, the account balance changes when you register the invoice payment.
+- Connected card purchases count as spending, refunds are subtracted, and each installment counts in its own month. The dashboard groups them as card purchases, because they have no local category.
+- The bank debit that pays a card bill stays in the statement but is excluded from spending. Finora recognizes it when the amount, date, and description point to a single debit. Otherwise, open the transaction and mark it as a bill payment. This assigns the `Pagamento de fatura` category; choosing another category counts it as spending again.
+- For a manual credit card, the account balance changes when you register the invoice payment. Manual card purchases appear on the card screens and are not yet included in the dashboard and transaction totals.
 - Connected cards show bill data and upcoming installments when the provider supplies them. The dashboard labels estimates derived from known installments and identifies the items behind each forecast. Future recurring charges appear as the provider reports them.
 - Automatic Banrisul CDB applications and redemptions remain visible in the statement and are excluded from operating totals. The imported records and the bank-reported balance are preserved.
 

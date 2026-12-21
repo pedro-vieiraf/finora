@@ -339,6 +339,20 @@ The payment must decrease the balance of the source bank account.
 The invoice payment must not create a second expense, because the purchases
 included in the invoice have already been recorded as expenses.
 
+For cards connected through Open Finance:
+
+- Purchases count as expenses, refunds are subtracted, and each installment
+  counts in its own month.
+- The bank debit that pays the bill remains in the statement but is excluded
+  from expenses.
+- The debit is recognized automatically only when amount, date, and description
+  identify a single candidate. Otherwise, the user marks it. The user's category
+  always takes precedence.
+- A payment made from an account outside Finora needs no record, because the
+  purchases have already been counted.
+
+Manual card purchases are not yet included in the application's expense totals.
+
 ---
 
 ## 5.4 Installments
@@ -938,7 +952,7 @@ planning.
 | Testing approach | TDD + automated testing |
 | API documentation | OpenAPI / Swagger |
 | Credit card purchases | Do not immediately reduce bank account balance |
-| Invoice payment | Reduces source account balance and settles the invoice |
+| Invoice payment | Reduces source account balance and settles the invoice; never a second expense |
 | Internal transfers | Not income or expense |
 | Transfers to third parties | Expenses |
 | Categories | Required |
