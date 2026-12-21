@@ -17,8 +17,10 @@ import { MobileDashboardUpcomingCommitments } from '@/components/dashboard/mobil
 import { DesktopDashboard } from '@/components/desktop/dashboard/desktop-dashboard';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { MobileScreenHeader } from '@/components/mobile/mobile-screen-header';
+import { TransactionFormModal } from '@/components/transactions/transaction-form-modal';
 import { useAccounts, type Account } from '@/contexts/accounts-context';
 import { useCreditCards } from '@/contexts/credit-cards-context';
+import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
@@ -192,6 +194,8 @@ function getTransactionPalette(type: TransactionType) {
 
 function MobileDashboardScreen() {
   const router = useRouter();
+  const { showToast } = useFeedback();
+  const [newTransactionOpen, setNewTransactionOpen] = useState(false);
   const {
     accounts,
     loading: accountsLoading,
@@ -353,6 +357,21 @@ function MobileDashboardScreen() {
           eyebrow="finora"
           title="Dashboard"
           loading={refreshing}
+          primaryAction={{
+            accessibilityLabel: 'Nova transação',
+            onPress: () => {
+              if (activeAccounts.length === 0) {
+                showToast({
+                  variant: 'warning',
+                  title: 'Nenhuma conta ativa',
+                  message: 'Crie ou reative uma conta antes de registrar uma transação.',
+                });
+                return;
+              }
+
+              setNewTransactionOpen(true);
+            },
+          }}
         />
 
         {errorMessage ? (
@@ -680,6 +699,15 @@ function MobileDashboardScreen() {
         <MobileDashboardUpcomingCommitments />
         <MobileDashboardInvoiceEvolution />
       </ScrollView>
+
+      {newTransactionOpen ? (
+        <TransactionFormModal
+          mode="create"
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setNewTransactionOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

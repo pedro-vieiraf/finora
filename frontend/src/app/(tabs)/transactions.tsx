@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   },
   transferHint: {
     color: COLORS.secondary,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 4,
   },
   transferAmount: {
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create({
   },
   recurringBadgeText: {
     color: COLORS.primary,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
   },
   transactionDescription: {
@@ -1031,7 +1031,7 @@ const styles = StyleSheet.create({
   },
   transactionMeta: {
     color: COLORS.secondary,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 5,
   },
   transactionAmount: {

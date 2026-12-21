@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { mobileColors } from '@/constants/mobile-theme';
 
 import {
   formatDateParts,
@@ -30,13 +31,13 @@ const FIELD_ICONS = {
 } satisfies Record<PickerMode, SymbolViewProps['name']>;
 
 const COLORS = {
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  overlay: 'rgba(32, 39, 32, 0.45)',
+  surface: mobileColors.surface,
+  primary: mobileColors.primary,
+  primaryLight: mobileColors.primarySoft,
+  text: mobileColors.text,
+  secondary: mobileColors.textSecondary,
+  border: mobileColors.border,
+  overlay: mobileColors.overlay,
 };
 
 export interface DateTimePickerFieldsProps {

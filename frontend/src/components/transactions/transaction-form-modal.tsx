@@ -81,14 +81,14 @@ type TransactionFormModalProps = {
 };
 
 const COLORS = {
-  background: '#F7F7F2',
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  expense: '#C6534B',
+  background: mobileColors.background,
+  surface: mobileColors.surface,
+  primary: mobileColors.primary,
+  primaryLight: mobileColors.primarySoft,
+  text: mobileColors.text,
+  secondary: mobileColors.textSecondary,
+  border: mobileColors.border,
+  expense: mobileColors.expense,
 };
 
 const INITIAL_FORM: TransactionForm = {
@@ -337,6 +337,11 @@ export function TransactionFormModal({
   const isImported = editingTransaction?.source === 'OPEN_FINANCE';
   const readOnly = editingTransaction?.pending === true;
   const canCategorize = !readOnly && isImported && editingTransaction.type !== 'TRANSFER';
+  // O backend não reajusta as duas contas de uma transferência editada.
+  const amountLocked = mode === 'edit' && editingTransaction?.type === 'TRANSFER';
+  const lockedFieldsNotice = amountLocked
+    ? 'Tipo, contas e valor de uma transferência não podem ser alterados. Para mudar esses dados, exclua a transação e crie outra.'
+    : 'Tipo e contas não podem ser alterados nesta versão. Para mudar esses dados, exclua a transação e crie outra.';
 
   const deletingDescription = editingTransaction
     ? editingTransaction.description?.trim() ||
@@ -539,7 +544,8 @@ export function TransactionFormModal({
 
         await updateTransaction(editingTransactionId, {
           amount,
-          description: form.description.trim() || null,
+          // Texto vazio limpa a descrição; null significaria "não alterar".
+          description: form.description.trim(),
           ...(originalTransaction.type !== 'TRANSFER' && form.categoryId
             ? { categoryId: form.categoryId }
             : {}),
@@ -851,10 +857,7 @@ export function TransactionFormModal({
           </View>
         </FormField>
       ) : (
-        <Notice isDesktop={isDesktop}>
-          Tipo e contas não podem ser alterados nesta versão. Para mudar esses
-          dados, exclua a transação e crie outra.
-        </Notice>
+        <Notice isDesktop={isDesktop}>{lockedFieldsNotice}</Notice>
       )}
 
       {mode === 'create' && form.type === 'transfer' ? (
@@ -873,8 +876,12 @@ export function TransactionFormModal({
         <CurrencyInput
           value={form.amount}
           onChangeValue={(value) => updateForm('amount', value)}
-          style={isDesktop ? desktopFormStyles.input : styles.formInput}
+          style={[
+            isDesktop ? desktopFormStyles.input : styles.formInput,
+            amountLocked && styles.lockedInput,
+          ]}
           accessibilityLabel="Valor da transação em reais"
+          editable={!amountLocked}
         />
       </FormField>
 
@@ -1225,7 +1232,7 @@ export function TransactionFormModal({
         label="Tipo de transação"
         hint={
           mode === 'edit'
-            ? 'Tipo e contas não podem ser alterados nesta versão. Para mudar esses dados, exclua a transação e crie outra.'
+            ? lockedFieldsNotice
             : form.type === 'transfer'
               ? 'Transferências não podem ser configuradas como recorrentes.'
               : undefined
@@ -1280,9 +1287,9 @@ export function TransactionFormModal({
           <CurrencyInput
             value={form.amount}
             onChangeValue={(value) => updateForm('amount', value)}
-            style={desktopFormStyles.input}
+            style={[desktopFormStyles.input, amountLocked && styles.lockedInput]}
             accessibilityLabel="Valor da transação em reais"
-            editable={!saving}
+            editable={!saving && !amountLocked}
           />
         </DesktopFormField>
 
@@ -1700,7 +1707,7 @@ export function TransactionFormModal({
               style={[styles.saveButton, saving && styles.disabledButton]}
             >
               {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={mobileColors.onPrimary} />
               ) : (
                 <Text style={styles.saveButtonText}>
                   {saveLabel}
@@ -1767,7 +1774,7 @@ const styles = StyleSheet.create({
   },
   modalEyebrow: {
     color: COLORS.secondary,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.1,
     marginBottom: 5,
@@ -1834,7 +1841,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   typeOptionTextSelected: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
   },
   formInput: {
     backgroundColor: COLORS.surface,
@@ -1845,6 +1852,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     color: COLORS.text,
     fontSize: 14,
+  },
+  lockedInput: {
+    backgroundColor: mobileColors.surfaceMuted,
+    color: mobileColors.textSecondary,
   },
   readOnlyNotice: {
     backgroundColor: COLORS.primaryLight,
@@ -1951,7 +1962,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   chipTextSelected: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
   },
   switchTrack: {
     width: 46,
@@ -1968,7 +1979,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: mobileColors.onPrimary,
   },
   switchThumbOn: {
     alignSelf: 'flex-end',
@@ -2011,7 +2022,7 @@ const styles = StyleSheet.create({
     minHeight: 50,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
     fontSize: 13,
     fontWeight: '800',
   },

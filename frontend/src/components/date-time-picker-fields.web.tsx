@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { CSSProperties } from 'react';
+import { mobileColors } from '@/constants/mobile-theme';
 
 import type { DateTimePickerFieldsProps } from './date-time-picker-fields';
 import { Fonts } from '@/constants/theme';
@@ -9,9 +10,9 @@ import {
 } from '@/utils/date-time';
 
 const COLORS = {
-  surface: '#FFFFFF',
-  text: '#202720',
-  border: '#E7E9E2',
+  surface: mobileColors.surface,
+  text: mobileColors.text,
+  border: mobileColors.border,
 };
 
 function padNumber(value: number) {

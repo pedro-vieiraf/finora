@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import type { DatePickerFieldProps } from './date-picker-field';
+import { mobileColors } from '@/constants/mobile-theme';
 import { Fonts } from '@/constants/theme';
 import {
   formatDateParts,
@@ -11,11 +12,11 @@ import {
 const inputStyle: CSSProperties = {
   width: '100%',
   minWidth: 0,
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E7E9E2',
+  backgroundColor: mobileColors.surface,
+  border: `1px solid ${mobileColors.border}`,
   borderRadius: 13,
   padding: '12px 14px',
-  color: '#202720',
+  color: mobileColors.text,
   fontSize: 14,
   fontFamily: Fonts.sans,
   fontVariantNumeric: 'tabular-nums',

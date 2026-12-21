@@ -1140,7 +1140,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
     color: colors.text,
     borderRadius: 8,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     marginTop: 4,
     paddingHorizontal: 6,

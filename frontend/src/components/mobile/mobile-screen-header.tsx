@@ -57,10 +57,16 @@ const CHEVRON_ICON = {
   web: 'chevron_right',
 } satisfies SymbolViewProps['name'];
 
-const CARD_ICON = {
-  ios: 'creditcard',
-  android: 'credit_card',
-  web: 'credit_card',
+const BACK_ICON = {
+  ios: 'chevron.left',
+  android: 'arrow_back',
+  web: 'arrow_back',
+} satisfies SymbolViewProps['name'];
+
+const CATEGORY_ICON = {
+  ios: 'square.grid.2x2',
+  android: 'category',
+  web: 'category',
 } satisfies SymbolViewProps['name'];
 
 const MENU_ITEMS: {
@@ -70,10 +76,10 @@ const MENU_ITEMS: {
   icon: SymbolViewProps['name'];
 }[] = [
   {
-    key: 'credit-cards',
-    label: 'Cartões',
-    href: '/credit-cards',
-    icon: CARD_ICON,
+    key: 'categories',
+    label: 'Categorias',
+    href: '/categories',
+    icon: CATEGORY_ICON,
   },
   {
     key: 'about',
@@ -104,6 +110,8 @@ type MobileScreenHeaderProps = {
   secondaryActions?: MobileHeaderAction[];
   showMenu?: boolean;
   loading?: boolean;
+  /** Mostra o botão de voltar, para telas abertas fora das abas. */
+  onBack?: () => void;
 };
 
 export function MobileScreenHeader({
@@ -114,6 +122,7 @@ export function MobileScreenHeader({
   secondaryActions,
   showMenu = true,
   loading = false,
+  onBack,
 }: MobileScreenHeaderProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -135,6 +144,25 @@ export function MobileScreenHeader({
   return (
     <>
       <View style={styles.header}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={onBack}
+            style={({ pressed }) => [
+              styles.actionButton,
+              styles.secondaryButton,
+              pressed && styles.actionPressed,
+            ]}
+          >
+            <SymbolView
+              name={BACK_ICON}
+              size={20}
+              tintColor={mobileColors.primary}
+            />
+          </Pressable>
+        ) : null}
+
         <View style={styles.titleContainer}>
           {eyebrow ? (
             <Text style={styles.eyebrow} numberOfLines={1}>
@@ -211,7 +239,7 @@ export function MobileScreenHeader({
                 <SymbolView
                   name={primaryAction.icon ?? DEFAULT_PRIMARY_ICON}
                   size={22}
-                  tintColor="#FFFFFF"
+                  tintColor={mobileColors.onPrimary}
                 />
               </Pressable>
             ) : null}
