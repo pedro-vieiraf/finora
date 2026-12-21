@@ -718,7 +718,7 @@ function AccountDetailsMobileScreen() {
             <Text style={styles.emptyDescription}>
               {monthHasTransactions
                 ? 'Tente selecionar outro tipo de movimentação.'
-                : 'Selecione outro mês ou registre uma nova transação no Extrato.'}
+                : 'Selecione outro mês ou registre uma nova transação na aba Transações.'}
             </Text>
           </View>
         ) : (

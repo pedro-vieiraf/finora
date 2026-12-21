@@ -35,4 +35,4 @@ abaixo de 1000 px mostram o layout mobile). Os dados são fictícios.
 - **B, azul:** azul-tinta com IBM Plex Sans, faixa de saldo com barra de quanto saiu do que entrou.
 - **C, escuro:** tema escuro com Figtree e a agenda "Próximos 30 dias", que junta faturas e fixos com o saldo previsto.
 
-Nas três, "Transações" vira "Extrato" e "Assinaturas" vira "Fixos".
+Nas três, "Assinaturas" vira "Fixos".

@@ -9,12 +9,14 @@ import {
 } from 'react';
 
 import {
+  fontFamilies,
   legacyColors,
   palettes,
   type ColorScheme,
   type LegacyColors,
   type Palette,
 } from '@/constants/design-tokens';
+import { Fonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
   readThemePreference,
@@ -76,10 +78,45 @@ export function useAppTheme() {
  * Estilos que dependem do tema, no formato antigo de cores. A fábrica deve
  * ser estável (declarada fora do componente).
  */
-export function useLegacyThemedStyles<T>(factory: (colors: LegacyColors) => T) {
+export function useLegacyThemedStyles<T extends object>(factory: (colors: LegacyColors) => T) {
   const { colors } = useAppTheme();
   return useMemo(() => {
     const desktopColors = legacyColors(colors);
-    return { styles: factory(desktopColors), desktopColors };
+    return { styles: applyAppTypography(factory(desktopColors)), desktopColors };
   }, [colors, factory]);
+}
+
+const LEGACY_FONTS = new Set<unknown>([Fonts.sans, undefined]);
+
+function familyForWeight(weight: unknown) {
+  const value = Number(weight === 'bold' ? 700 : weight === 'normal' || weight == null ? 400 : weight);
+  if (value >= 700) return fontFamilies.bold;
+  if (value >= 600) return fontFamilies.semibold;
+  if (value >= 500) return fontFamilies.medium;
+  return fontFamilies.regular;
+}
+
+/**
+ * Aplica a tipografia do design system a estilos antigos: troca a fonte do
+ * sistema pela Instrument Sans no peso certo (cada peso é uma família) e
+ * garante o tamanho mínimo de 12 px.
+ */
+export function applyAppTypography<T extends object>(styles: T): T {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(styles)) {
+    if (!value || typeof value !== 'object' || !('fontSize' in value || 'fontFamily' in value)) {
+      result[key] = value;
+      continue;
+    }
+    const style = { ...(value as Record<string, unknown>) };
+    if (LEGACY_FONTS.has(style.fontFamily)) {
+      style.fontFamily = familyForWeight(style.fontWeight);
+      delete style.fontWeight;
+    }
+    if (typeof style.fontSize === 'number' && style.fontSize < 12) {
+      style.fontSize = 12;
+    }
+    result[key] = style;
+  }
+  return result as T;
 }

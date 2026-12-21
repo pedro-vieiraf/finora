@@ -37,7 +37,7 @@ export const MOBILE_NAV_ITEMS = [
   {
     route: 'transactions',
     href: '/transactions',
-    label: 'Extrato',
+    label: 'Transações',
     icon: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' },
     sf: {
       default: 'arrow.left.arrow.right',

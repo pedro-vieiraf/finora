@@ -497,7 +497,7 @@ function TransactionsMobileScreen() {
         >
           <MobileScreenHeader
             eyebrow="finora"
-            title="Extrato"
+            title="Transações"
             primaryAction={{
               accessibilityLabel: 'Adicionar transação',
               onPress: openCreateModal,

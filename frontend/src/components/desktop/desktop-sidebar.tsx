@@ -39,7 +39,7 @@ const NAV_ITEMS: DesktopNavItem[] = [
   },
   {
     href: '/transactions',
-    label: 'Extrato',
+    label: 'Transações',
     icon: {
       ios: 'arrow.left.arrow.right',
       android: 'swap_horiz',

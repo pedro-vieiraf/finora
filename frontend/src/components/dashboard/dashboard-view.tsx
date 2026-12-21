@@ -1,5 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,98 +6,44 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { InvoiceEvolutionDetails } from '@/components/dashboard/invoice-evolution-details';
 import { TransactionFormModal } from '@/components/transactions/transaction-form-modal';
 import { AppText } from '@/components/ui/app-text';
+import {
+  EmptyState,
+  FloatingAction,
+  formatAmount,
+  formatShortDate,
+  ICONS,
+  IconButton,
+  ListSurface,
+  money,
+  MonthFigures,
+  MonthSwitcher,
+  parseDateKey,
+  capitalize,
+  PrimaryButton,
+  relativeDay,
+  RowIcon,
+  Section,
+  TransactionRow,
+  transactionIcon,
+} from '@/components/ui/finance';
 import { layout, radius, space, type Palette } from '@/constants/design-tokens';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
-import { useDashboard, type DashboardBill, type DashboardTransaction } from '@/hooks/use-dashboard';
+import { useDashboard, type DashboardBill } from '@/hooks/use-dashboard';
 import type { ProjectedAgendaItem } from '@/utils/dashboard-agenda';
 import { maskMoney } from '@/utils/privacy';
 
 type Variant = 'mobile' | 'desktop';
-type IconName = SymbolViewProps['name'];
-
-const icon = (ios: string, material: string) => ({ ios, android: material, web: material }) as IconName;
-
-const ICONS = {
-  previous: icon('chevron.left', 'chevron_left'),
-  next: icon('chevron.right', 'chevron_right'),
-  eye: icon('eye', 'visibility'),
-  eyeOff: icon('eye.slash', 'visibility_off'),
-  settings: icon('gearshape', 'settings'),
-  add: icon('plus', 'add'),
-  card: icon('creditcard', 'credit_card'),
-  income: icon('arrow.down', 'south'),
-  expense: icon('arrow.up.right', 'north_east'),
-  transfer: icon('arrow.left.arrow.right', 'swap_horiz'),
-};
-
-/** Ícone pela categoria, quando o nome é conhecido. */
-const CATEGORY_ICONS: [RegExp, IconName][] = [
-  [/aliment|restaur|comida|lanche/i, icon('fork.knife', 'restaurant')],
-  [/mercado/i, icon('cart', 'shopping_cart')],
-  [/transporte|combust|uber|carro/i, icon('car', 'directions_car')],
-  [/moradia|aluguel|casa|condom/i, icon('house', 'home')],
-  [/saúde|saude|farm/i, icon('cross.case', 'medical_services')],
-  [/lazer|cinema/i, icon('film', 'theaters')],
-  [/educa|curso/i, icon('book', 'school')],
-  [/assinatura|streaming/i, icon('play.rectangle', 'subscriptions')],
-  [/salário|salario/i, ICONS.income],
-];
-
-const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
-const shortDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
-const amountFormatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function money(value: number, currency = 'BRL') {
-  const formatted = amountFormatter.format(Math.abs(value));
-  return currency === 'BRL' ? `R$ ${formatted}` : `${currency} ${formatted}`;
-}
-
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function parseDateKey(key: string) {
-  const [year, month, day] = key.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-/** "5 jan", sem ponto da abreviação. */
-function formatShortDate(date: Date) {
-  return shortDate.format(date).replace('.', '').replace(' de ', ' ');
-}
-
-function relativeDay(timestamp: string) {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return '';
-  const today = new Date();
-  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diff = Math.round((startOf(today) - startOf(date)) / 86_400_000);
-  if (diff === 0) return 'Hoje';
-  if (diff === 1) return 'Ontem';
-  return formatShortDate(date);
-}
-
-function transactionIcon(transaction: DashboardTransaction): IconName {
-  if (transaction.type === 'TRANSFER') return ICONS.transfer;
-  if (transaction.type === 'INCOME') return ICONS.income;
-  const match = CATEGORY_ICONS.find(([pattern]) => pattern.test(transaction.categoryName ?? ''));
-  return match?.[1] ?? ICONS.expense;
-}
-
-// ---------------------------------------------------------------------------
 
 export function DashboardView({ variant }: { variant: Variant }) {
   const desktop = variant === 'desktop';
   const [formVisible, setFormVisible] = useState(false);
-  const onCreateTransaction = () => setFormVisible(true);
   const data = useDashboard(desktop ? 6 : 4);
   const { colors } = useAppTheme();
   const { hidden, toggle } = usePrivacy();
   const router = useRouter();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const show = (value: string) => maskMoney(value, hidden);
-  const monthLabel = capitalize(monthFormatter.format(data.selectedMonth));
 
   if (data.initialLoading) {
     return (
@@ -110,24 +55,7 @@ export function DashboardView({ variant }: { variant: Variant }) {
   }
 
   const monthSwitcher = (
-    <View style={styles.monthSwitcher}>
-      <IconButton
-        name={ICONS.previous}
-        label="Mês anterior"
-        onPress={() => data.changeMonth(-1)}
-        colors={colors}
-      />
-      <AppText variant={desktop ? 'title' : 'bodyStrong'} accessibilityRole="header">
-        {monthLabel}
-      </AppText>
-      <IconButton
-        name={ICONS.next}
-        label="Próximo mês"
-        onPress={() => data.changeMonth(1)}
-        disabled={!data.canGoForward}
-        colors={colors}
-      />
-    </View>
+    <MonthSwitcher month={data.selectedMonth} onChange={data.changeMonth} canGoForward={data.canGoForward} large={desktop} />
   );
 
   const balance = (
@@ -136,38 +64,36 @@ export function DashboardView({ variant }: { variant: Variant }) {
       <View style={styles.balanceRow}>
         {!hidden ? <AppText variant="amount" tone="secondary" style={styles.currency}>R$</AppText> : null}
         <AppText variant="display" numeric accessibilityLabel={`Saldo em contas ${money(data.totalBalance)}`}>
-          {hidden ? show('') : amountFormatter.format(data.totalBalance)}
+          {hidden ? show('') : formatAmount(data.totalBalance)}
         </AppText>
       </View>
     </View>
   );
 
   const result = data.summary.result;
-  const trio = (
-    <View style={[styles.trio, desktop && styles.trioDesktop]}>
-      <Figure label="Entrou" value={show(money(data.summary.income))} tone="income" desktop={desktop} styles={styles} />
-      <Figure label="Saiu" value={show(money(data.summary.expense))} tone="expense" desktop={desktop} styles={styles} divider />
-      <Figure
-        label="Sobrou no mês"
-        value={show(`${result < 0 ? '− ' : ''}${money(result)}`)}
-        tone={result < 0 ? 'expense' : 'default'}
-        desktop={desktop}
-        styles={styles}
-        divider
-      />
-    </View>
+  const figures = (
+    <MonthFigures
+      large={desktop}
+      framed={!desktop}
+      style={desktop ? styles.figuresDesktop : styles.figuresMobile}
+      figures={[
+        { label: 'Entrou', value: show(money(data.summary.income)), tone: 'income' },
+        { label: 'Saiu', value: show(money(data.summary.expense)), tone: 'expense' },
+        { label: 'Sobrou no mês', value: show(`${result < 0 ? '− ' : ''}${money(result)}`), tone: result < 0 ? 'expense' : 'default' },
+      ]}
+    />
   );
 
   const agenda = (
-    <Section title="Próximos 30 dias" action={{ label: 'Ver fixos', href: '/recurrences' }} styles={styles}>
+    <Section title="Próximos 30 dias" action={{ label: 'Ver fixos', href: '/recurrences' }}>
       {data.agenda.length === 0 ? (
-        <Empty text="Nenhum fixo ou fatura vence nos próximos 30 dias." styles={styles} />
+        <EmptyState text="Nenhum fixo ou fatura vence nos próximos 30 dias." />
       ) : (
-        <View style={styles.list}>
+        <ListSurface>
           {data.agenda.slice(0, desktop ? 8 : 5).map((item, index) => (
             <AgendaRow key={item.id} item={item} first={index === 0} show={show} styles={styles} />
           ))}
-        </View>
+        </ListSurface>
       )}
       {data.agenda.some((item) => item.balanceAfter !== null) ? (
         <AppText variant="label" tone="secondary" style={styles.note}>
@@ -178,8 +104,8 @@ export function DashboardView({ variant }: { variant: Variant }) {
   );
 
   const bills = data.bills.length > 0 ? (
-    <Section title="Faturas" action={{ label: 'Cartões', href: '/credit-cards' }} styles={styles}>
-      <View style={styles.list}>
+    <Section title="Faturas" action={{ label: 'Cartões', href: '/credit-cards' }}>
+      <ListSurface>
         {data.bills.map((bill, index) => (
           <BillRow
             key={bill.id}
@@ -187,7 +113,6 @@ export function DashboardView({ variant }: { variant: Variant }) {
             first={index === 0}
             show={show}
             styles={styles}
-            colors={colors}
             onPress={() =>
               bill.cardId && bill.invoiceId
                 ? router.push({
@@ -198,33 +123,36 @@ export function DashboardView({ variant }: { variant: Variant }) {
             }
           />
         ))}
-      </View>
+      </ListSurface>
     </Section>
   ) : null;
 
   const recent = (
-    <Section title="Últimas movimentações" action={{ label: 'Ver extrato', href: '/transactions' }} styles={styles}>
+    <Section title="Últimas movimentações" action={{ label: 'Ver todas', href: '/transactions' }}>
       {data.recentTransactions.length === 0 ? (
-        <Empty text="Nenhuma movimentação ainda. Use Lançar para registrar a primeira." styles={styles} />
+        <EmptyState text="Nenhuma movimentação ainda. Use Lançar para registrar a primeira." />
       ) : (
-        <View style={styles.list}>
+        <ListSurface>
           {data.recentTransactions.map((transaction, index) => (
             <TransactionRow
               key={transaction.id}
-              transaction={transaction}
               first={index === 0}
-              show={show}
-              styles={styles}
-              colors={colors}
+              title={transaction.title}
+              detail={`${relativeDay(transaction.timestamp)} · ${transaction.detail}`}
+              amount={transaction.amount}
+              currency={transaction.currency}
+              type={transaction.type}
+              iconName={transactionIcon(transaction.type, transaction.categoryName)}
+              tags={transaction.pending ? [{ label: 'pendente', dashed: true }] : undefined}
             />
           ))}
-        </View>
+        </ListSurface>
       )}
     </Section>
   );
 
   const evolution = data.hasEvolutionData ? (
-    <Section title="Faturas dos próximos meses" styles={styles}>
+    <Section title="Faturas dos próximos meses">
       <EvolutionChart
         points={data.evolution}
         styles={styles}
@@ -271,12 +199,12 @@ export function DashboardView({ variant }: { variant: Variant }) {
       <ScrollView style={styles.screen} contentContainerStyle={styles.desktopContent}>
         <View style={styles.desktopHeader}>
           {monthSwitcher}
-          <PrimaryButton label="Lançar" onPress={onCreateTransaction} styles={styles} colors={colors} />
+          <PrimaryButton label="Lançar" onPress={() => setFormVisible(true)} />
         </View>
         {error}
         <View style={styles.band}>
           <View style={styles.bandBalance}>{balance}</View>
-          {trio}
+          {figures}
         </View>
         <View style={styles.columns}>
           <View style={styles.mainColumn}>
@@ -308,22 +236,19 @@ export function DashboardView({ variant }: { variant: Variant }) {
               name={hidden ? ICONS.eyeOff : ICONS.eye}
               label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
               onPress={toggle}
-              colors={colors}
             />
-            <IconButton name={ICONS.settings} label="Configurações" onPress={() => router.push('/settings')} colors={colors} />
+            <IconButton name={ICONS.settings} label="Configurações" onPress={() => router.push('/settings')} />
           </View>
         </View>
         {error}
         {balance}
-        {trio}
+        {figures}
         {agenda}
         {bills}
         {recent}
         {evolution}
       </ScrollView>
-      <View style={styles.fab}>
-        <PrimaryButton label="Lançar" onPress={onCreateTransaction} styles={styles} colors={colors} />
-      </View>
+      <FloatingAction label="Lançar" onPress={() => setFormVisible(true)} />
       {form}
     </SafeAreaView>
   );
@@ -332,168 +257,6 @@ export function DashboardView({ variant }: { variant: Variant }) {
 // ---------------------------------------------------------------------------
 
 type Styles = ReturnType<typeof makeStyles>;
-
-function IconButton({
-  name,
-  label,
-  onPress,
-  disabled,
-  colors,
-}: {
-  name: IconName;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  colors: Palette;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => ({
-        width: 36,
-        height: 36,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radius.md,
-        opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
-      })}
-    >
-      <SymbolView name={name} size={20} tintColor={colors.textSecondary} />
-    </Pressable>
-  );
-}
-
-function PrimaryButton({
-  label,
-  onPress,
-  styles,
-  colors,
-}: {
-  label: string;
-  onPress: () => void;
-  styles: Styles;
-  colors: Palette;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.85 }]}
-    >
-      <SymbolView name={ICONS.add} size={18} tintColor={colors.onPrimary} />
-      <AppText variant="bodyStrong" tone="onPrimary">{label}</AppText>
-    </Pressable>
-  );
-}
-
-function Figure({
-  label,
-  value,
-  tone,
-  desktop,
-  divider,
-  styles,
-}: {
-  label: string;
-  value: string;
-  tone: 'income' | 'expense' | 'default';
-  desktop: boolean;
-  divider?: boolean;
-  styles: Styles;
-}) {
-  return (
-    <View style={[styles.figure, divider && styles.figureDivider]}>
-      <AppText variant="label" tone="secondary">{label}</AppText>
-      <AppText variant={desktop ? 'amount' : 'bodyStrong'} tone={tone} numeric>{value}</AppText>
-    </View>
-  );
-}
-
-function Section({
-  title,
-  action,
-  children,
-  styles,
-}: {
-  title: string;
-  action?: { label: string; href: Href };
-  children: ReactNode;
-  styles: Styles;
-}) {
-  const router = useRouter();
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <AppText variant="heading" accessibilityRole="header">{title}</AppText>
-        {action ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push(action.href)} hitSlop={8}>
-            <AppText variant="labelStrong" tone="primary">{action.label}</AppText>
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function Empty({ text, styles }: { text: string; styles: Styles }) {
-  return (
-    <View style={[styles.list, styles.empty]}>
-      <AppText tone="secondary">{text}</AppText>
-    </View>
-  );
-}
-
-function RowIcon({ name, colors }: { name: IconName; colors: Palette }) {
-  return (
-    <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-      <SymbolView name={name} size={18} tintColor={colors.textSecondary} />
-    </View>
-  );
-}
-
-function TransactionRow({
-  transaction,
-  first,
-  show,
-  styles,
-  colors,
-}: {
-  transaction: DashboardTransaction;
-  first: boolean;
-  show: (value: string) => string;
-  styles: Styles;
-  colors: Palette;
-}) {
-  const sign = transaction.type === 'INCOME' ? '+ ' : transaction.type === 'EXPENSE' ? '− ' : '';
-  const tone = transaction.type === 'INCOME' ? 'income' : transaction.type === 'EXPENSE' ? 'expense' : 'default';
-  return (
-    <View style={[styles.listRow, !first && styles.listRowBorder]}>
-      <RowIcon name={transactionIcon(transaction)} colors={colors} />
-      <View style={styles.rowText}>
-        <View style={styles.row}>
-          <AppText variant="bodyMedium" numberOfLines={1} style={styles.shrink}>{transaction.title}</AppText>
-          {transaction.pending ? (
-            <View style={styles.pending}>
-              <AppText variant="caption" tone="secondary">pendente</AppText>
-            </View>
-          ) : null}
-        </View>
-        <AppText variant="label" tone="secondary" numberOfLines={1}>
-          {relativeDay(transaction.timestamp)} · {transaction.detail}
-        </AppText>
-      </View>
-      <AppText variant="bodyStrong" tone={tone} numeric>
-        {show(`${sign}${money(transaction.amount, transaction.currency)}`)}
-      </AppText>
-    </View>
-  );
-}
 
 function AgendaRow({
   item,
@@ -538,14 +301,12 @@ function BillRow({
   first,
   show,
   styles,
-  colors,
   onPress,
 }: {
   bill: DashboardBill;
   first: boolean;
   show: (value: string) => string;
   styles: Styles;
-  colors: Palette;
   onPress: () => void;
 }) {
   const due = bill.dueDate ? `Vence ${formatShortDate(parseDateKey(bill.dueDate))}` : 'Sem vencimento';
@@ -555,7 +316,7 @@ function BillRow({
       onPress={onPress}
       style={({ pressed }) => [styles.listRow, !first && styles.listRowBorder, pressed && { opacity: 0.7 }]}
     >
-      <RowIcon name={ICONS.card} colors={colors} />
+      <RowIcon name={ICONS.card} />
       <View style={styles.rowText}>
         <AppText variant="bodyMedium" numberOfLines={1}>{bill.name}</AppText>
         <AppText variant="label" tone="secondary" numberOfLines={1}>{due} · {bill.note}</AppText>
@@ -640,17 +401,8 @@ function makeStyles(colors: Palette) {
     balanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.xs },
     currency: { marginRight: 2 },
 
-    trio: {
-      flexDirection: 'row',
-      marginTop: space.xl,
-      marginBottom: space.section,
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: colors.border,
-    },
-    trioDesktop: { flex: 3, marginTop: 0, marginBottom: 0, borderTopWidth: 0, borderBottomWidth: 0 },
-    figure: { flex: 1, paddingVertical: space.md, gap: 2 },
-    figureDivider: { paddingLeft: space.md, borderLeftWidth: 1, borderLeftColor: colors.border },
+    figuresMobile: { marginTop: space.xl, marginBottom: space.section },
+    figuresDesktop: { flex: 3 },
 
     section: { marginBottom: space.section },
     sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.sm + 2 },
