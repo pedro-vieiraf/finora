@@ -444,7 +444,7 @@ export function DesktopRecurrences() {
   const summaryCards = [
     {
       key: 'active',
-      label: 'Assinaturas ativas',
+      label: 'Fixos ativos',
       value: String(summary.activeCount),
       hint:
         summary.totalCount === 1
@@ -619,7 +619,7 @@ export function DesktopRecurrences() {
     >
       <View style={styles.pageHeader}>
         <View style={styles.heading}>
-          <Text style={styles.title}>Assinaturas</Text>
+          <Text style={styles.title}>Fixos</Text>
           <Text style={styles.subtitle}>
             Acompanhe despesas e receitas recorrentes em um só lugar.
           </Text>
@@ -817,7 +817,7 @@ export function DesktopRecurrences() {
         <View style={styles.tableCard}>
           <View style={styles.tableHeader}>
             <View style={styles.tableHeading}>
-              <Text style={styles.tableTitle}>Assinaturas</Text>
+              <Text style={styles.tableTitle}>Fixos</Text>
               <Text style={styles.tableSubtitle}>
                 {hasActiveFilters
                   ? `${filteredRecurrences.length} de ${summary.totalCount} após os filtros`

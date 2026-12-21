@@ -10,8 +10,9 @@ import {
 import { usePathname, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
 } from '@/components/desktop/desktop-theme';
@@ -33,12 +34,12 @@ type DesktopNavItem = {
 const NAV_ITEMS: DesktopNavItem[] = [
   {
     href: '/',
-    label: 'Dashboard',
+    label: 'Início',
     icon: { ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' },
   },
   {
     href: '/transactions',
-    label: 'Transações',
+    label: 'Extrato',
     icon: {
       ios: 'arrow.left.arrow.right',
       android: 'swap_horiz',
@@ -66,7 +67,7 @@ const NAV_ITEMS: DesktopNavItem[] = [
   },
   {
     href: '/recurrences',
-    label: 'Assinaturas',
+    label: 'Fixos',
     icon: {
       ios: 'arrow.triangle.2.circlepath',
       android: 'autorenew',
@@ -92,6 +93,7 @@ export function DesktopSidebar({
   collapsed,
   onToggle,
 }: DesktopSidebarProps) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const pathname = usePathname();
   const router = useRouter();
   // Animated.Value é mutável por natureza; o ref mantém a mesma instância
@@ -237,7 +239,7 @@ export function DesktopSidebar({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   sidebar: {
     height: '100%',
     overflow: 'hidden',

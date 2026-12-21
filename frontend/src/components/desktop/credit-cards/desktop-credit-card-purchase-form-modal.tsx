@@ -170,7 +170,7 @@ export function DesktopCreditCardPurchaseFormModal({
         <Text style={styles.noticeTitle}>Como esta compra é registrada</Text>
         <Text style={styles.noticeText}>
           A compra compromete o limite e as faturas do cartão. Ela não reduz o
-          saldo da conta e não aparece como despesa em Transações; o saldo só é
+          saldo da conta e não aparece como despesa no Extrato; o saldo só é
           reduzido no pagamento da fatura.
         </Text>
       </View>

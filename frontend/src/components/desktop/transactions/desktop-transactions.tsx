@@ -645,7 +645,7 @@ export function DesktopTransactions() {
     >
       <View style={styles.pageHeader}>
         <View style={styles.heading}>
-          <Text style={styles.title}>Transações</Text>
+          <Text style={styles.title}>Extrato</Text>
           <Text style={styles.subtitle}>
             Pesquise, filtre e gerencie todas as movimentações das suas contas.
           </Text>

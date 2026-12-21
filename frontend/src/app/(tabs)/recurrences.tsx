@@ -182,7 +182,7 @@ function RecurrencesMobileScreen() {
       >
         <MobileScreenHeader
           eyebrow="Finora"
-          title="Assinaturas"
+          title="Fixos"
           subtitle="Acompanhe cobranças do Open Finance e organize recorrências manuais."
           primaryAction={{
             accessibilityLabel: 'Adicionar assinatura',

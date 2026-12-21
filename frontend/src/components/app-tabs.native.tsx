@@ -1,36 +1,34 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { MOBILE_NAV_ITEMS } from '@/constants/mobile-navigation';
-import {
-  mobileColors,
-  mobileFont,
-  mobileTypography,
-} from '@/constants/mobile-theme';
+import { fontFamilies } from '@/constants/design-tokens';
+import { useAppTheme } from '@/contexts/theme-context';
 
 export default function AppTabs() {
+  const { colors } = useAppTheme();
+
   return (
     <NativeTabs
-      backgroundColor={mobileColors.surface}
-      tintColor={mobileColors.primary}
+      backgroundColor={colors.surface}
+      tintColor={colors.primary}
       iconColor={{
-        default: mobileColors.textMuted,
-        selected: mobileColors.primary,
+        default: colors.textSecondary,
+        selected: colors.primary,
       }}
       labelStyle={{
         default: {
-          ...mobileTypography.tabLabel,
-          color: mobileColors.textSecondary,
-          fontFamily: mobileFont,
+          fontSize: 12,
+          color: colors.textSecondary,
+          fontFamily: fontFamilies.medium,
         },
         selected: {
-          ...mobileTypography.tabLabel,
-          color: mobileColors.primary,
-          fontWeight: '700',
-          fontFamily: mobileFont,
+          fontSize: 12,
+          color: colors.primary,
+          fontFamily: fontFamilies.semibold,
         },
       }}
-      indicatorColor={mobileColors.primarySoft}
-      rippleColor={mobileColors.primarySoft}
+      indicatorColor={colors.primarySoft}
+      rippleColor={colors.primarySoft}
       labelVisibilityMode="labeled"
     >
       {MOBILE_NAV_ITEMS.map((item) => (

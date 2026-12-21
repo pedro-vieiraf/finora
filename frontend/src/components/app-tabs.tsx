@@ -9,14 +9,16 @@ import {
   MOBILE_NAV_ITEMS,
 } from '@/constants/mobile-navigation';
 import {
-  mobileColors,
   mobileFont,
   mobileRadius,
   mobileTouchTarget,
   mobileTypography,
 } from '@/constants/mobile-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
 export default function AppTabs() {
+  const { styles, desktopColors: mobileColors } = useLegacyThemedStyles(makeStyles);
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
 
@@ -76,7 +78,7 @@ export default function AppTabs() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (mobileColors: LegacyColors) => StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: mobileColors.background,

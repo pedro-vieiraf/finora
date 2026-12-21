@@ -23,7 +23,7 @@ export type MobileNavItem = {
 
 /**
  * Ordem e nomenclatura alinhadas à sidebar desktop.
- * "Assinaturas" é o rótulo de interface; a rota `/recurrences` permanece.
+ * "Fixos" é o rótulo de interface; a rota `/recurrences` permanece.
  */
 export const MOBILE_NAV_ITEMS = [
   {
@@ -37,7 +37,7 @@ export const MOBILE_NAV_ITEMS = [
   {
     route: 'transactions',
     href: '/transactions',
-    label: 'Transações',
+    label: 'Extrato',
     icon: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' },
     sf: {
       default: 'arrow.left.arrow.right',
@@ -75,7 +75,7 @@ export const MOBILE_NAV_ITEMS = [
   {
     route: 'recurrences',
     href: '/recurrences',
-    label: 'Assinaturas',
+    label: 'Fixos',
     icon: {
       ios: 'arrow.triangle.2.circlepath',
       android: 'subscriptions',

@@ -967,7 +967,7 @@ export function DesktopAccountDetails() {
             <Text style={styles.stateText}>
               {hasActiveFilters
                 ? 'Ajuste o período ou o tipo para ver outras movimentações.'
-                : 'Selecione outro mês ou registre uma transação na aba Transações.'}
+                : 'Selecione outro mês ou registre uma transação no Extrato.'}
             </Text>
 
             {hasActiveFilters ? (

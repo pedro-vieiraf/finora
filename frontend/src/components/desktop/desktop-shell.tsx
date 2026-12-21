@@ -3,9 +3,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { DesktopSidebar } from '@/components/desktop/desktop-sidebar';
 import { DesktopTopbar } from '@/components/desktop/desktop-topbar';
-import { desktopColors } from '@/components/desktop/desktop-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
 export function DesktopShell({ children }: { children: ReactNode }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -23,7 +25,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   root: {
     flex: 1,
     minHeight: 0,

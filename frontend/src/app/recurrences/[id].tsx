@@ -338,7 +338,7 @@ export default function RecurrenceDetailsScreen() {
           </Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>Assinaturas</Text>
+        <Text style={styles.eyebrow}>Fixos</Text>
 
         <View style={styles.heading}>
           <View
