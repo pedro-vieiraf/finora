@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { desktopFont } from '@/components/desktop/desktop-theme';
 import { mobileColors, mobileFont, mobileRadius } from '@/constants/mobile-theme';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
-import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import { usePrivacy } from '@/contexts/privacy-context';
 import type {
   OpenFinanceBill,
@@ -158,29 +157,6 @@ function CardPurchases({ entries, cardId, currency, fontFamily, hidden }: {
       </View>
     );
   })}</>;
-}
-
-export function ConnectedPurchasesInTransactions({ matches, desktop = false }: {
-  matches: (entry: OpenFinanceBillEntry, card: OpenFinanceCard) => boolean;
-  desktop?: boolean;
-}) {
-  const { cards, error } = useOpenFinanceCardBills();
-  const { hidden } = usePrivacy();
-  const fontFamily = desktop ? desktopFont : mobileFont;
-  if (error && cards.length === 0) {
-    return <Text style={[styles.meta, { fontFamily }]}>Não foi possível carregar as compras no cartão.</Text>;
-  }
-  return cards.map((card) => {
-    const entries = (card.purchases ?? []).filter((entry) => matches(entry, card));
-    if (entries.length === 0) return null;
-    return (
-      <View key={card.id} style={styles.card}>
-        <Text style={[styles.billDate, { fontFamily }]}>Compras no cartão · {card.bankName}</Text>
-        <CardPurchases entries={entries} cardId={card.id} currency={card.currency}
-          fontFamily={fontFamily} hidden={hidden} />
-      </View>
-    );
-  });
 }
 
 export function OpenFinanceCardItem({

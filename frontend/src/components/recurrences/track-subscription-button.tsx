@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable } from 'react-native';
 
-import { mobileColors, mobileFont, mobileRadius, mobileTouchTarget } from '@/constants/mobile-theme';
+import { AppText } from '@/components/ui/app-text';
+import { layout, radius, space } from '@/constants/design-tokens';
+import { useAppTheme } from '@/contexts/theme-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { ApiError } from '@/services/api';
 import { trackSubscription, type SubscriptionCharge } from '@/services/tracked-subscriptions-api';
@@ -12,6 +14,7 @@ export function TrackSubscriptionButton({ charge, description }: {
   description: string;
 }) {
   const { showToast } = useFeedback();
+  const { colors } = useAppTheme();
   const [status, setStatus] = useState<'idle' | 'saving' | 'tracked'>('idle');
 
   async function save() {
@@ -20,11 +23,11 @@ export function TrackSubscriptionButton({ charge, description }: {
     try {
       await trackSubscription(charge);
       setStatus('tracked');
-      showToast({ variant: 'success', title: 'Assinatura registrada', message: description });
+      showToast({ variant: 'success', title: 'Adicionado aos fixos', message: description });
     } catch (error) {
       showToast({
         variant: 'error',
-        title: 'Não foi possível registrar a assinatura',
+        title: 'Não foi possível adicionar aos fixos',
         message: error instanceof ApiError && error.status === 404
           ? 'Esta cobrança não está disponível. Atualize a lista e tente novamente.'
           : 'Tente novamente.',
@@ -37,39 +40,34 @@ export function TrackSubscriptionButton({ charge, description }: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={status === 'tracked'
-        ? `Assinatura registrada: ${description}`
-        : `Registrar ${description} como assinatura`}
+        ? `${description} está nos fixos`
+        : `Adicionar ${description} aos fixos`}
       accessibilityState={{ busy: status === 'saving', disabled: status !== 'idle' }}
       disabled={status !== 'idle'}
       onPress={() => void save()}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        minHeight: layout.touchTarget - 4,
+        paddingHorizontal: space.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.primarySoft,
+        opacity: pressed ? 0.75 : 1,
+      })}
     >
       <SymbolView
         name={status === 'tracked'
           ? { ios: 'checkmark', android: 'check', web: 'check' }
           : { ios: 'repeat', android: 'repeat', web: 'repeat' }}
         size={16}
-        tintColor={mobileColors.primary}
+        tintColor={colors.primary}
       />
-      <Text style={styles.label}>
+      <AppText variant="labelStrong" tone="primary">
         {status === 'saving' ? 'Salvando…'
-          : status === 'tracked' ? 'Registrada' : 'Registrar como assinatura'}
-      </Text>
+          : status === 'tracked' ? 'Está nos fixos' : 'Adicionar aos fixos'}
+      </AppText>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: mobileTouchTarget,
-    paddingHorizontal: 12,
-    borderRadius: mobileRadius.small,
-    backgroundColor: mobileColors.primarySoft,
-  },
-  pressed: { opacity: 0.75 },
-  label: { color: mobileColors.primary, fontFamily: mobileFont, fontSize: 12, fontWeight: '700', flexShrink: 1 },
-});

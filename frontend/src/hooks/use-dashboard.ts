@@ -15,6 +15,7 @@ import {
 import type { Transaction } from '@/services/transactions-api';
 import { buildAgenda, projectAgendaBalance } from '@/utils/dashboard-agenda';
 import { formatDescriptionForDisplay } from '@/utils/display-text';
+import { describeTransaction } from '@/utils/transaction-display';
 import {
   filterTransactionsByMonth,
   getActiveAccounts,
@@ -46,13 +47,6 @@ export type DashboardBill = {
   invoiceId: string | null;
 };
 
-function transactionTitle(transaction: Transaction) {
-  const text = transaction.customDescription?.trim() || transaction.description?.trim();
-  if (text) return formatDescriptionForDisplay(text);
-  if (transaction.type === 'INCOME') return 'Receita';
-  if (transaction.type === 'TRANSFER') return 'Transferência';
-  return 'Despesa';
-}
 
 /**
  * Dados do Dashboard, compartilhados pelo layout mobile e pelo desktop.
@@ -135,22 +129,11 @@ export function useDashboard(recentLimit: number) {
     return sortTransactionsByTimestampDescending(transactions)
       .slice(0, recentLimit)
       .map((transaction) => {
-        const categoryName =
-          transaction.type === 'TRANSFER'
-            ? 'Transferência'
-            : (transaction.categoryId && categoryNames.get(transaction.categoryId)) || null;
-        const accountName = accountNames.get(transaction.accountId) ?? null;
-        const destinationName = transaction.destinationAccountId
-          ? accountNames.get(transaction.destinationAccountId)
-          : null;
-        const detail =
-          transaction.type === 'TRANSFER' && accountName && destinationName
-            ? `${accountName} para ${destinationName}`
-            : [categoryName ?? 'Sem categoria', accountName].filter(Boolean).join(' · ');
+        const { title, detail, categoryName } = describeTransaction(transaction, accountNames, categoryNames);
 
         return {
           id: transaction.id,
-          title: transactionTitle(transaction),
+          title,
           detail,
           timestamp: transaction.timestamp,
           amount: transaction.amount,

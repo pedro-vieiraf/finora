@@ -139,6 +139,7 @@ export function legacyColors(p: Palette) {
     primary: p.primary,
     primarySoft: p.primarySoft,
     primaryStrong: p.primary,
+    onPrimary: p.onPrimary,
     text: p.text,
     textSecondary: p.textSecondary,
     textMuted: p.textSecondary,
