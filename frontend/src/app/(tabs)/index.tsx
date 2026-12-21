@@ -25,6 +25,7 @@ import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 import type { Transaction } from '@/contexts/transactions-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import { mobileIcons } from '@/constants/mobile-icons';
@@ -36,6 +37,7 @@ import {
   sumAccountBalances,
 } from '@/utils/financial-summary';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
 import { maskMoney } from '@/utils/privacy';
 
 const COLORS = {
@@ -208,6 +210,7 @@ function MobileDashboardScreen() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { refreshRecurrences } = useRecurrences();
 
@@ -295,8 +298,8 @@ function MobileDashboardScreen() {
   );
 
   const monthlyTransactions = useMemo(
-    () => filterTransactionsByMonth(transactions, selectedMonth),
-    [selectedMonth, transactions],
+    () => filterTransactionsByMonth(spendingTransactions, selectedMonth),
+    [selectedMonth, spendingTransactions],
   );
 
   const summary = useMemo(
@@ -518,7 +521,7 @@ function MobileDashboardScreen() {
           <View style={styles.resultInfo}>
             <Text style={styles.resultLabel}>Resultado do mês</Text>
             <Text style={styles.resultHint}>
-              Receitas menos despesas, sem transferências
+              {cardNotice ?? 'Receitas menos despesas, sem transferências'}
             </Text>
           </View>
 
@@ -628,10 +631,9 @@ function MobileDashboardScreen() {
                 transaction.customDescription?.trim() ||
                 transaction.description?.trim() ||
                 getDefaultDescription(transaction.type);
-              const category = getCategoryLabel(
-                transaction,
-                categoriesById,
-              );
+              const category = billPaymentIds.has(transaction.id)
+                ? BILL_PAYMENT_LABEL
+                : getCategoryLabel(transaction, categoriesById);
               const date = formatTransactionDate(transaction.timestamp);
               const meta = [category, date].filter(Boolean).join(' · ');
 

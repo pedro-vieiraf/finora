@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import {
   getAccounts,
@@ -38,6 +39,8 @@ import { usePrivacy } from '@/contexts/privacy-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 import { mobileIcons } from '@/constants/mobile-icons';
 import { mobileColors, mobileFont, mobileLayout, mobileTouchTarget } from '@/constants/mobile-theme';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
+import { filterTransactionsByMonth, summarizeTransactions } from '@/utils/financial-summary';
 import { maskMoney } from '@/utils/privacy';
 import { sortTransactionsByTimestampDescending } from '../../utils/transaction-sort';
 
@@ -266,6 +269,7 @@ function TransactionsMobileScreen() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(apiTransactions);
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedFilter, setSelectedFilter] =
@@ -345,15 +349,18 @@ function TransactionsMobileScreen() {
   const mappedTransactions = useMemo(
       () =>
           sortTransactionsByTimestampDescending(
-              apiTransactions.map((transaction) =>
-                  mapApiTransaction(
-                      transaction,
-                      accountsById,
-                      categoriesById,
-                  ),
-              ),
+              apiTransactions.map((transaction) => {
+                const row = mapApiTransaction(
+                    transaction,
+                    accountsById,
+                    categoriesById,
+                );
+                return billPaymentIds.has(transaction.id)
+                    ? { ...row, category: BILL_PAYMENT_LABEL }
+                    : row;
+              }),
           ),
-      [apiTransactions, accountsById, categoriesById],
+      [apiTransactions, accountsById, billPaymentIds, categoriesById],
   );
 
   const selectedMonth = useMemo(() => {
@@ -380,26 +387,17 @@ function TransactionsMobileScreen() {
   );
 
   const summary = useMemo(
-      () =>
-          monthTransactions.reduce(
-              (totals, transaction) => {
-                if (transaction.currency !== 'BRL') {
-                  return totals;
-                }
-
-                if (transaction.type === 'income') {
-                  totals.income += transaction.amount;
-                } else if (transaction.type === 'expense') {
-                  totals.expense += transaction.amount;
-                } else {
-                  totals.transfer += transaction.amount;
-                }
-
-                return totals;
-              },
-              { income: 0, expense: 0, transfer: 0 },
-          ),
-      [monthTransactions],
+      () => ({
+        ...summarizeTransactions(filterTransactionsByMonth(spendingTransactions, selectedMonth)),
+        transfer: monthTransactions.reduce(
+            (total, transaction) =>
+                transaction.type === 'transfer' && transaction.currency === 'BRL'
+                    ? total + transaction.amount
+                    : total,
+            0,
+        ),
+      }),
+      [monthTransactions, selectedMonth, spendingTransactions],
   );
 
   const filteredTransactions = useMemo(() => {
@@ -546,7 +544,7 @@ function TransactionsMobileScreen() {
               {maskMoney(formatCurrency(summary.income - summary.expense, 'BRL'), hidden)}
             </Text>
             <Text style={styles.summaryHint}>
-              Receitas menos despesas, sem transferências
+              {cardNotice ?? 'Receitas menos despesas, sem transferências'}
             </Text>
 
             <View style={styles.summaryDivider} />

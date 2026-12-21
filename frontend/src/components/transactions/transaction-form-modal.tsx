@@ -31,6 +31,7 @@ import {
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { FREQUENCY_OPTIONS } from '@/components/recurrences/recurrence-utils';
+import { MarkBillPayment } from '@/components/transactions/mark-bill-payment';
 import { ReconcileTransfer } from '@/components/transactions/reconcile-transfer';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { mobileColors, mobileFont } from '@/constants/mobile-theme';
@@ -39,6 +40,7 @@ import { maskMoney } from '@/utils/privacy';
 import { useFeedback } from '@/contexts/feedback-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useTransactions } from '@/contexts/transactions-context';
+import { isBillPaymentCategory } from '@/utils/card-spending';
 import type { Account } from '@/services/accounts-api';
 import type { Category } from '@/services/categories-api';
 import type { RecurrenceFrequency } from '@/services/recurrences-api';
@@ -1567,6 +1569,10 @@ export function TransactionFormModal({
       )}
       {editingTransaction?.type === 'EXPENSE' ? (
         <ReconcileTransfer debit={editingTransaction} accounts={accounts} onDone={onClose} />
+      ) : null}
+      {editingTransaction?.type === 'EXPENSE' && !categories.some((category) =>
+        category.id === editingTransaction.categoryId && isBillPaymentCategory(category)) ? (
+        <MarkBillPayment debit={editingTransaction} onDone={onClose} />
       ) : null}
       {!isDesktop && editingTransaction?.type === 'EXPENSE' && editingTransaction.description?.trim() ? (
         <View style={styles.subscriptionAction}>
