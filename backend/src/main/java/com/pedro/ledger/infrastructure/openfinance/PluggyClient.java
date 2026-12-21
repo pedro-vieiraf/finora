@@ -236,8 +236,15 @@ public final class PluggyClient {
 
   public record CardTransactionMetadata(
       String billId, Integer installmentNumber, Integer totalInstallments, String billForecastDate,
-      String paymentType
-  ) {}
+      String paymentType, String purchaseDate
+  ) {
+    public CardTransactionMetadata(
+        String billId, Integer installmentNumber, Integer totalInstallments, String billForecastDate,
+        String paymentType
+    ) {
+      this(billId, installmentNumber, totalInstallments, billForecastDate, paymentType, null);
+    }
+  }
 
   public record TransactionPage(List<Transaction> results, String next) {
     public TransactionPage {
