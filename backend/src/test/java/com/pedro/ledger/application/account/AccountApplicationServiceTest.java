@@ -18,7 +18,14 @@ import com.pedro.ledger.domain.account.AccountRepository;
 import com.pedro.ledger.domain.account.AccountStatus;
 import com.pedro.ledger.domain.account.AccountType;
 import com.pedro.ledger.domain.money.Money;
+import com.pedro.ledger.domain.recurrence.Recurrence;
+import com.pedro.ledger.domain.recurrence.RecurrenceFrequency;
+import com.pedro.ledger.domain.recurrence.RecurrenceRepository;
+import com.pedro.ledger.domain.transaction.TransactionType;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +41,12 @@ class AccountApplicationServiceTest {
 
   @Mock
   private AccountRepository accountRepository;
+
+  @Mock
+  private RecurrenceRepository recurrenceRepository;
+
+  @Mock
+  private Clock clock;
 
   @InjectMocks
   private AccountApplicationService accountApplicationService;
@@ -535,9 +548,64 @@ class AccountApplicationServiceTest {
   @Nested
   class Activate {
 
+    private void stubToday(LocalDate today) {
+      ZoneId zone = ZoneId.of("America/Sao_Paulo");
+      when(clock.getZone()).thenReturn(zone);
+      when(clock.instant())
+          .thenReturn(today.atStartOfDay(zone).toInstant());
+    }
+
+    @Test
+    void shouldSkipRecurrencesThatFellDueWhileInactive() {
+      UUID id = UUID.randomUUID();
+      Account account = Account.restore(
+          id,
+          "Nubank",
+          AccountType.CHECKING,
+          AccountStatus.INACTIVE,
+          Money.of("1000.00")
+      );
+      Recurrence missed = Recurrence.create(
+          Money.of("50.00"),
+          TransactionType.EXPENSE,
+          "Streaming",
+          id,
+          null,
+          RecurrenceFrequency.MONTHLY,
+          LocalDate.of(2026, 1, 10)
+      );
+      Recurrence otherAccount = Recurrence.create(
+          Money.of("50.00"),
+          TransactionType.EXPENSE,
+          "Gym",
+          UUID.randomUUID(),
+          null,
+          RecurrenceFrequency.MONTHLY,
+          LocalDate.of(2026, 1, 10)
+      );
+
+      stubToday(LocalDate.of(2026, 4, 15));
+      when(accountRepository.findByIdForUpdate(id))
+          .thenReturn(Optional.of(account));
+      when(recurrenceRepository.findAll())
+          .thenReturn(List.of(missed, otherAccount));
+      when(accountRepository.save(account)).thenReturn(account);
+
+      accountApplicationService.activate(id);
+
+      assertThat(missed.getNextOccurrence())
+          .isEqualTo(LocalDate.of(2026, 5, 10));
+      assertThat(otherAccount.getNextOccurrence())
+          .isEqualTo(LocalDate.of(2026, 1, 10));
+      verify(recurrenceRepository).save(missed);
+      verify(recurrenceRepository, never()).save(otherAccount);
+      assertThat(account.getBalance()).isEqualTo(Money.of("1000.00"));
+    }
+
     @Test
     void shouldActivateInactiveAccount() {
       UUID id = UUID.randomUUID();
+      stubToday(LocalDate.of(2026, 4, 15));
 
       Account account = Account.restore(
           id,

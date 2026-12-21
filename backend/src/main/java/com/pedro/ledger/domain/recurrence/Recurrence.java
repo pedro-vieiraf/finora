@@ -275,6 +275,35 @@ public class Recurrence {
   }
 
   /**
+   * Moves the next occurrence to the first scheduled date on or after the
+   * provided date, without generating the skipped occurrences.
+   *
+   * <p>Used when the recurrence account is reactivated: occurrences that fell
+   * due while the account was inactive are skipped instead of posted at once.
+   *
+   * @param date first date that may still be generated
+   * @return true if any occurrence was skipped
+   */
+  public boolean skipOccurrencesBefore(LocalDate date) {
+    if (date == null) {
+      throw new IllegalArgumentException("Date cannot be null");
+    }
+
+    if (status != RecurrenceStatus.ACTIVE) {
+      return false;
+    }
+
+    boolean skipped = false;
+
+    while (nextOccurrence.isBefore(date)) {
+      advanceToNextOccurrence();
+      skipped = true;
+    }
+
+    return skipped;
+  }
+
+  /**
    * Returns the recurrence identifier.
    *
    * @return recurrence identifier

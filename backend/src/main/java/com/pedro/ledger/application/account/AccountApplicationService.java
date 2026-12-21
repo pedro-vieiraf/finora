@@ -5,7 +5,10 @@ import com.pedro.ledger.domain.account.AccountNotFoundException;
 import com.pedro.ledger.domain.account.AccountRepository;
 import com.pedro.ledger.domain.account.AccountType;
 import com.pedro.ledger.domain.money.Money;
+import com.pedro.ledger.domain.recurrence.RecurrenceRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
@@ -21,13 +24,25 @@ public class AccountApplicationService {
 
   private final AccountRepository accountRepository;
 
+  private final RecurrenceRepository recurrenceRepository;
+
+  private final Clock clock;
+
   /**
    * Creates an account application service.
    *
    * @param accountRepository repository used to persist and retrieve accounts
+   * @param recurrenceRepository repository of the account recurrences
+   * @param clock clock that defines the current date
    */
-  public AccountApplicationService(AccountRepository accountRepository) {
+  public AccountApplicationService(
+      AccountRepository accountRepository,
+      RecurrenceRepository recurrenceRepository,
+      Clock clock
+  ) {
     this.accountRepository = accountRepository;
+    this.recurrenceRepository = recurrenceRepository;
+    this.clock = clock;
   }
 
   /**
@@ -149,6 +164,9 @@ public class AccountApplicationService {
   /**
    * Activates an inactive account.
    *
+   * <p>Recurrences of the account that fell due while it was inactive are
+   * skipped, so reactivation does not post past occurrences at once.
+   *
    * @param id account identifier
    * @return the activated account
    */
@@ -160,6 +178,12 @@ public class AccountApplicationService {
         );
 
     account.activate();
+
+    LocalDate today = LocalDate.now(clock);
+    recurrenceRepository.findAll().stream()
+        .filter(recurrence -> recurrence.getAccountId().equals(id))
+        .filter(recurrence -> recurrence.skipOccurrencesBefore(today))
+        .forEach(recurrenceRepository::save);
 
     return accountRepository.save(account);
   }

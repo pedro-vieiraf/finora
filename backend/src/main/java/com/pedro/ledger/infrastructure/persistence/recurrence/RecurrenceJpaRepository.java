@@ -1,5 +1,6 @@
 package com.pedro.ledger.infrastructure.persistence.recurrence;
 
+import com.pedro.ledger.domain.account.AccountStatus;
 import com.pedro.ledger.domain.recurrence.RecurrenceStatus;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
@@ -26,11 +27,13 @@ public interface RecurrenceJpaRepository
       select recurrence.id
       from RecurrenceEntity recurrence
       where recurrence.status = :status
+        and recurrence.account.status = :accountStatus
         and recurrence.nextOccurrence <= :date
       order by recurrence.nextOccurrence asc
       """)
   List<UUID> findDueIds(
       @Param("status") RecurrenceStatus status,
+      @Param("accountStatus") AccountStatus accountStatus,
       @Param("date") LocalDate date
   );
 }
