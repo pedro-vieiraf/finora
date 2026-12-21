@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
 import { DesktopCategories } from '@/components/desktop/categories/desktop-categories';
@@ -59,6 +59,7 @@ export default function CategoriesScreen() {
 }
 
 function CategoriesMobileScreen() {
+  const router = useRouter();
   const { showToast } = useFeedback();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -286,6 +287,14 @@ function CategoriesMobileScreen() {
           <MobileScreenHeader
             eyebrow="finora"
             title="Categorias"
+            onBack={() => {
+              if (router.canGoBack()) {
+                router.back();
+                return;
+              }
+
+              router.replace('/');
+            }}
             primaryAction={{
               accessibilityLabel: 'Adicionar categoria',
               onPress: openCreateForm,

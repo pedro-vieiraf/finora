@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: colors.secondary,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
   },
   previewTitle: {
     color: colors.primary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
     textTransform: 'uppercase',

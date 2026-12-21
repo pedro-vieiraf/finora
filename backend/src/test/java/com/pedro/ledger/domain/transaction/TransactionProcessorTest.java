@@ -754,6 +754,44 @@ class TransactionProcessorTest {
     }
 
     @Test
+    void shouldIgnoreUnchangedAmountOnTransfer() {
+      Account source = Account.open(
+          "Checking Account",
+          AccountType.CHECKING,
+          Money.of("1000.00")
+      );
+
+      Account destination = Account.open(
+          "Savings Account",
+          AccountType.SAVINGS,
+          Money.of("500.00")
+      );
+
+      Transaction transaction = Transaction.create(
+          Money.of("200.00"),
+          TransactionType.TRANSFER,
+          "Transfer",
+          Instant.now(),
+          TransactionSource.MANUAL,
+          source.getId(),
+          destination.getId(),
+          null
+      );
+
+      TransactionProcessor.changeAmount(
+          transaction,
+          Money.of("200.00"),
+          source
+      );
+
+      assertThat(transaction.getAmount())
+          .isEqualTo(Money.of("200.00"));
+
+      assertThat(source.getBalance())
+          .isEqualTo(Money.of("1000.00"));
+    }
+
+    @Test
     void shouldRejectAmountChangeWhenAccountDoesNotMatch() {
       Account transactionAccount = Account.open(
           "Checking Account",

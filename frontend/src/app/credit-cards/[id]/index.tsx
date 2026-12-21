@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -904,7 +904,7 @@ const styles = StyleSheet.create({
   },
   limitLabel: {
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
   },
   highlightBadgeText: {
     color: colors.primary,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.3,
     fontFamily: mobileFont,
@@ -1099,7 +1099,7 @@ const styles = StyleSheet.create({
   },
   overdueText: {
     color: colors.danger,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.3,
     fontFamily: mobileFont,
@@ -1130,7 +1130,7 @@ const styles = StyleSheet.create({
   amountLabel: {
     color: colors.secondary,
     fontVariant: ['tabular-nums'],
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1163,7 +1163,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     flexShrink: 1,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1222,7 +1222,7 @@ const styles = StyleSheet.create({
   purchaseDate: {
     marginTop: 3,
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
     fontFamily: mobileFont,
   },

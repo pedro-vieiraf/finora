@@ -344,6 +344,7 @@ export function DesktopDashboard() {
     chartRange,
     changeChartRange,
     summary,
+    cardNotice,
     monthlySeries,
     categoryBreakdown,
     recentTransactions,
@@ -495,7 +496,7 @@ export function DesktopDashboard() {
             <KpiCard
               label="Resultado"
               value={maskedResultValue}
-              hint="Receitas menos despesas"
+              hint={cardNotice ?? 'Receitas menos despesas'}
               tone={resultTone}
             />
           </View>

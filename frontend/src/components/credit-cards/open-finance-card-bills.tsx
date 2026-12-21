@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   desktopCard: { flexGrow: 1, flexBasis: 320, maxWidth: 460 },
   sourceBadge: {
     backgroundColor: mobileColors.primarySoft, borderRadius: mobileRadius.pill,
-    color: mobileColors.primary, fontSize: 10, fontWeight: '700',
+    color: mobileColors.primary, fontSize: 11, fontWeight: '700',
     paddingHorizontal: 8, paddingVertical: 4,
   },
   card: {

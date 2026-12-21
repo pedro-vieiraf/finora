@@ -15,6 +15,7 @@ import {
 } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { mobileColors } from '@/constants/mobile-theme';
 
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { DesktopAccountDetails } from '@/components/desktop/accounts/desktop-account-details';
@@ -29,21 +30,21 @@ import { maskMoney } from '@/utils/privacy';
 import { compareTransactionsByTimestampDescending } from '@/utils/transaction-sort';
 
 const colors = {
-  background: '#F7F7F2',
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  income: '#27835B',
-  incomeBackground: '#E8F5EC',
-  expense: '#C6534B',
-  expenseBackground: '#FBECE9',
-  transfer: '#5474A1',
-  transferBackground: '#EDF1F8',
-  danger: '#B84D4D',
-  dangerLight: '#F9EDEC',
+  background: mobileColors.background,
+  surface: mobileColors.surface,
+  primary: mobileColors.primary,
+  primaryLight: mobileColors.primarySoft,
+  text: mobileColors.text,
+  secondary: mobileColors.textSecondary,
+  border: mobileColors.border,
+  income: mobileColors.income,
+  incomeBackground: mobileColors.incomeSoft,
+  expense: mobileColors.expense,
+  expenseBackground: mobileColors.expenseSoft,
+  transfer: mobileColors.transfer,
+  transferBackground: mobileColors.transferSoft,
+  danger: mobileColors.expense,
+  dangerLight: mobileColors.expenseSoft,
 };
 
 type TransactionFilter = 'all' | 'income' | 'expense' | 'transfer';
@@ -546,7 +547,7 @@ function AccountDetailsMobileScreen() {
             <Text style={styles.balanceLabel}>Saldo atual</Text>
 
             {refreshing ? (
-              <ActivityIndicator size="small" color="#D9E8E0" />
+              <ActivityIndicator size="small" color={mobileColors.primarySoft} />
             ) : null}
           </View>
 
@@ -869,7 +870,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   accountIconInactive: {
-    backgroundColor: '#EEEEEA',
+    backgroundColor: mobileColors.surfaceMuted,
   },
   headingText: {
     flex: 1,
@@ -913,13 +914,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   balanceLabel: {
-    color: '#D9E8E0',
+    color: mobileColors.primarySoft,
     fontVariant: ['tabular-nums'],
     fontSize: 13,
     fontWeight: '600',
   },
   balanceAmount: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
     fontSize: 34,
     fontWeight: '700',
     letterSpacing: -0.7,
@@ -952,7 +953,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
   },
   statusText: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1074,7 +1075,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filterTextSelected: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
   },
   dateGroup: {
     marginBottom: 18,
@@ -1184,7 +1185,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: mobileColors.onPrimary,
     fontSize: 13,
     fontWeight: '700',
   },

@@ -17,12 +17,15 @@ import { MobileDashboardUpcomingCommitments } from '@/components/dashboard/mobil
 import { DesktopDashboard } from '@/components/desktop/dashboard/desktop-dashboard';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { MobileScreenHeader } from '@/components/mobile/mobile-screen-header';
+import { TransactionFormModal } from '@/components/transactions/transaction-form-modal';
 import { useAccounts, type Account } from '@/contexts/accounts-context';
 import { useCreditCards } from '@/contexts/credit-cards-context';
+import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
 import type { Transaction } from '@/contexts/transactions-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import { mobileIcons } from '@/constants/mobile-icons';
@@ -34,6 +37,7 @@ import {
   sumAccountBalances,
 } from '@/utils/financial-summary';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
 import { maskMoney } from '@/utils/privacy';
 
 const COLORS = {
@@ -192,6 +196,8 @@ function getTransactionPalette(type: TransactionType) {
 
 function MobileDashboardScreen() {
   const router = useRouter();
+  const { showToast } = useFeedback();
+  const [newTransactionOpen, setNewTransactionOpen] = useState(false);
   const {
     accounts,
     loading: accountsLoading,
@@ -204,6 +210,7 @@ function MobileDashboardScreen() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { refreshRecurrences } = useRecurrences();
 
@@ -291,8 +298,8 @@ function MobileDashboardScreen() {
   );
 
   const monthlyTransactions = useMemo(
-    () => filterTransactionsByMonth(transactions, selectedMonth),
-    [selectedMonth, transactions],
+    () => filterTransactionsByMonth(spendingTransactions, selectedMonth),
+    [selectedMonth, spendingTransactions],
   );
 
   const summary = useMemo(
@@ -353,6 +360,21 @@ function MobileDashboardScreen() {
           eyebrow="finora"
           title="Dashboard"
           loading={refreshing}
+          primaryAction={{
+            accessibilityLabel: 'Nova transação',
+            onPress: () => {
+              if (activeAccounts.length === 0) {
+                showToast({
+                  variant: 'warning',
+                  title: 'Nenhuma conta ativa',
+                  message: 'Crie ou reative uma conta antes de registrar uma transação.',
+                });
+                return;
+              }
+
+              setNewTransactionOpen(true);
+            },
+          }}
         />
 
         {errorMessage ? (
@@ -499,7 +521,7 @@ function MobileDashboardScreen() {
           <View style={styles.resultInfo}>
             <Text style={styles.resultLabel}>Resultado do mês</Text>
             <Text style={styles.resultHint}>
-              Receitas menos despesas, sem transferências
+              {cardNotice ?? 'Receitas menos despesas, sem transferências'}
             </Text>
           </View>
 
@@ -609,10 +631,9 @@ function MobileDashboardScreen() {
                 transaction.customDescription?.trim() ||
                 transaction.description?.trim() ||
                 getDefaultDescription(transaction.type);
-              const category = getCategoryLabel(
-                transaction,
-                categoriesById,
-              );
+              const category = billPaymentIds.has(transaction.id)
+                ? BILL_PAYMENT_LABEL
+                : getCategoryLabel(transaction, categoriesById);
               const date = formatTransactionDate(transaction.timestamp);
               const meta = [category, date].filter(Boolean).join(' · ');
 
@@ -680,6 +701,15 @@ function MobileDashboardScreen() {
         <MobileDashboardUpcomingCommitments />
         <MobileDashboardInvoiceEvolution />
       </ScrollView>
+
+      {newTransactionOpen ? (
+        <TransactionFormModal
+          mode="create"
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setNewTransactionOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
   },
   cardAccount: {
     color: COLORS.secondary,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 2,
   },
   cardAmount: {
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     color: COLORS.income,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
   statusTextInactive: {

@@ -17,12 +17,12 @@ import { OpenFinanceCardItem } from '@/components/credit-cards/open-finance-card
 import { DesktopCreditCards } from '@/components/desktop/credit-cards/desktop-credit-cards';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
+import { MobileScreenHeader } from '@/components/mobile/mobile-screen-header';
 import {
   mobileColors,
   mobileFont,
   mobileRadius,
   mobileSpacing,
-  mobileTypography,
 } from '@/constants/mobile-theme';
 import { useCreditCards } from '@/contexts/credit-cards-context';
 import { useFeedback } from '@/contexts/feedback-context';
@@ -64,12 +64,6 @@ const colors = {
   danger: mobileColors.expense,
   dangerLight: mobileColors.expenseSoft,
 };
-
-const BACK_ICON = {
-  ios: 'chevron.left',
-  android: 'arrow_back',
-  web: 'arrow_back',
-} satisfies SymbolViewProps['name'];
 
 const CARD_ICON = {
   ios: 'creditcard',
@@ -175,15 +169,6 @@ function CreditCardsMobileScreen() {
     () => summarizeLimits(activeCards),
     [activeCards],
   );
-
-  function goBack() {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-
-    router.replace('/');
-  }
 
   function openDetails(card: CreditCard) {
     router.push({
@@ -391,31 +376,11 @@ function CreditCardsMobileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={goBack}
-            style={({ pressed }) => [
-              styles.backButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <SymbolView
-              name={BACK_ICON}
-              size={20}
-              tintColor={colors.primary}
-            />
-          </Pressable>
-
-          <View style={styles.headerTexts}>
-            <Text style={styles.eyebrow}>finora</Text>
-            <Text style={styles.title}>Cartões</Text>
-            <Text style={styles.subtitle}>
-              Acompanhe limites e faturas dos seus cartões de crédito.
-            </Text>
-          </View>
-        </View>
+        <MobileScreenHeader
+          eyebrow="finora"
+          title="Cartões"
+          subtitle="Acompanhe limites e faturas dos seus cartões de crédito."
+        />
 
         {loadError ? (
           <InlineFeedback
@@ -877,45 +842,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: mobileSpacing.xl,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: mobileSpacing.sm,
-    marginBottom: mobileSpacing.md,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: mobileRadius.medium,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   pressed: {
     opacity: 0.72,
-  },
-  headerTexts: {
-    flex: 1,
-    minWidth: 0,
-  },
-  eyebrow: {
-    ...mobileTypography.eyebrow,
-    marginBottom: 6,
-    color: colors.primary,
-    fontFamily: mobileFont,
-  },
-  title: {
-    ...mobileTypography.title,
-    color: colors.text,
-    fontFamily: mobileFont,
-  },
-  subtitle: {
-    ...mobileTypography.subtitle,
-    marginTop: 4,
-    color: colors.secondary,
-    fontFamily: mobileFont,
   },
   summaryCard: {
     backgroundColor: colors.primary,
@@ -963,7 +891,7 @@ const styles = StyleSheet.create({
   },
   summaryStatLabel: {
     color: '#B9D3C6',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1213,7 +1141,7 @@ const styles = StyleSheet.create({
   },
   usageHint: {
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: mobileFont,
   },
   scheduleRow: {
@@ -1241,7 +1169,7 @@ const styles = StyleSheet.create({
   },
   invoiceLabel: {
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1256,7 +1184,7 @@ const styles = StyleSheet.create({
   invoiceDue: {
     marginTop: 2,
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: mobileFont,
   },
   invoiceStatusBadge: {
@@ -1267,7 +1195,7 @@ const styles = StyleSheet.create({
   },
   invoiceStatusText: {
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -1279,7 +1207,7 @@ const styles = StyleSheet.create({
   },
   overdueText: {
     color: colors.danger,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.3,
     fontFamily: mobileFont,

@@ -12,6 +12,7 @@ import com.pedro.ledger.domain.transaction.TransactionType;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -33,15 +34,17 @@ public class OpenFinanceImportStore {
   private final TransactionRepository transactions;
   private final JdbcTemplate jdbc;
   private final EntityManager entities;
+  private final Clock clock;
 
   public OpenFinanceImportStore(
       AccountRepository accounts, TransactionRepository transactions, JdbcTemplate jdbc,
-      EntityManager entities
+      EntityManager entities, Clock clock
   ) {
     this.accounts = accounts;
     this.transactions = transactions;
     this.jdbc = jdbc;
     this.entities = entities;
+    this.clock = clock;
   }
 
   @Transactional
@@ -242,8 +245,7 @@ public class OpenFinanceImportStore {
         .orElseThrow(() -> new IllegalArgumentException("A saída não está disponível para conciliação."));
     var credit = transactions.findByIdForUpdate(creditId)
         .orElseThrow(() -> new IllegalArgumentException("A entrada não está disponível para conciliação."));
-    var zone = ZoneId.of("America/Sao_Paulo");
-    if (!canReconcile(debit, credit, zone)) {
+    if (!canReconcile(debit, credit, clock.getZone())) {
       throw new IllegalArgumentException("Os lançamentos selecionados não formam uma transferência.");
     }
 

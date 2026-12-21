@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: colors.secondary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     flexShrink: 1,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     fontFamily: mobileFont,
   },

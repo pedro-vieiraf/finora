@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   summaryLabel: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   },
   summaryHint: {
     marginTop: 3,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.secondary,
     fontFamily: mobileFont,
   },
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   },
   invoiceMeta: {
     marginTop: 2,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.secondary,
     fontFamily: mobileFont,
   },
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   invoiceStatus: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.muted,
     fontFamily: mobileFont,
   },
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   moreText: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.muted,
     fontFamily: mobileFont,
   },

@@ -918,7 +918,7 @@ const styles = StyleSheet.create({
   },
   historyMeta: {
     color: COLORS.secondary,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 4,
   },
   historyAmount: {

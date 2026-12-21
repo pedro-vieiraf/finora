@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 import { useAccounts } from '@/contexts/accounts-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
 import { getActiveAccounts } from '@/utils/financial-summary';
 import {
   filterDesktopTransactions,
@@ -30,6 +32,7 @@ export function useDesktopTransactions() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { billPaymentIds } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -149,16 +152,17 @@ export function useDesktopTransactions() {
   );
 
   const mappedTransactions = useMemo<DesktopTransaction[]>(() => {
-    const mapped = transactions.map((transaction) =>
-      mapDesktopTransaction(transaction, accountsById, categoriesById),
-    );
+    const mapped = transactions.map((transaction) => {
+      const row = mapDesktopTransaction(transaction, accountsById, categoriesById);
+      return billPaymentIds.has(transaction.id) ? { ...row, category: BILL_PAYMENT_LABEL } : row;
+    });
 
     return mapped.sort(
       (first, second) =>
         new Date(second.timestamp).getTime() -
         new Date(first.timestamp).getTime(),
     );
-  }, [accountsById, categoriesById, transactions]);
+  }, [accountsById, billPaymentIds, categoriesById, transactions]);
 
   const filters = useMemo<DesktopTransactionFilters>(
     () => ({

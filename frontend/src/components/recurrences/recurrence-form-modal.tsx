@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: COLORS.primary,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
     marginBottom: 6,

@@ -38,3 +38,6 @@ target/
 /.env
 /.env.local
 /node_modules/
+
+# Local assistant attachments (may contain private documents)
+/.codex-attachments/

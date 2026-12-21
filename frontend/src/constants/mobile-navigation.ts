@@ -8,7 +8,7 @@ export type MobileNavHref =
   | '/'
   | '/transactions'
   | '/accounts'
-  | '/categories'
+  | '/credit-cards'
   | '/recurrences';
 
 export type MobileNavItem = {
@@ -22,7 +22,8 @@ export type MobileNavItem = {
 };
 
 /**
- * Ordem e nomenclatura alinhadas à sidebar desktop.
+ * Nomenclatura alinhada à sidebar desktop. Cartões fica na barra por ser uso
+ * diário; Categorias, que é configuração, fica no menu do cabeçalho.
  * "Assinaturas" é o rótulo de interface; a rota `/recurrences` permanece.
  */
 export const MOBILE_NAV_ITEMS = [
@@ -61,16 +62,16 @@ export const MOBILE_NAV_ITEMS = [
     },
   },
   {
-    route: 'categories',
-    href: '/categories',
-    label: 'Categorias',
+    route: 'credit-cards',
+    href: '/credit-cards',
+    label: 'Cartões',
     icon: {
-      ios: 'square.grid.2x2',
-      android: 'category',
-      web: 'category',
+      ios: 'creditcard',
+      android: 'credit_card',
+      web: 'credit_card',
     },
-    sf: { default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' },
-    md: { default: 'category', selected: 'category' },
+    sf: { default: 'creditcard', selected: 'creditcard.fill' },
+    md: { default: 'credit_card', selected: 'credit_card' },
   },
   {
     route: 'recurrences',

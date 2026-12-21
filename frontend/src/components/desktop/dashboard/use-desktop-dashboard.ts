@@ -10,9 +10,11 @@ import {
 import { useAccounts } from '@/contexts/accounts-context';
 import { useCreditCards } from '@/contexts/credit-cards-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import type { TransactionType } from '@/services/transactions-api';
+import { BILL_PAYMENT_LABEL, CARD_SPENDING_CATEGORY } from '@/utils/card-spending';
 import {
   filterTransactionsByMonth,
   getActiveAccounts,
@@ -87,6 +89,7 @@ export function useDesktopDashboard() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { refreshRecurrences } = useRecurrences();
 
@@ -180,8 +183,8 @@ export function useDesktopDashboard() {
   );
 
   const monthlyTransactions = useMemo(
-    () => filterTransactionsByMonth(transactions, selectedMonth),
-    [selectedMonth, transactions],
+    () => filterTransactionsByMonth(spendingTransactions, selectedMonth),
+    [selectedMonth, spendingTransactions],
   );
 
   const summary = useMemo<FinancialSummary>(
@@ -210,7 +213,7 @@ export function useDesktopDashboard() {
 
     const monthsByKey = new Map(months.map((month) => [month.key, month]));
 
-    for (const transaction of transactions) {
+    for (const transaction of spendingTransactions) {
       if (transaction.currency !== 'BRL') {
         continue;
       }
@@ -243,7 +246,7 @@ export function useDesktopDashboard() {
       income: month.incomeCents / 100,
       expense: month.expenseCents / 100,
     }));
-  }, [chartRange, selectedMonth, transactions]);
+  }, [chartRange, selectedMonth, spendingTransactions]);
 
   const categoryBreakdown = useMemo<CategoryExpensePoint[]>(() => {
     const totals = new Map<string, number>();
@@ -266,7 +269,9 @@ export function useDesktopDashboard() {
         name:
           id === 'uncategorized'
             ? 'Sem categoria'
-            : categoriesById.get(id) ?? 'Categoria removida',
+            : id === CARD_SPENDING_CATEGORY.id
+              ? CARD_SPENDING_CATEGORY.name
+              : categoriesById.get(id) ?? 'Categoria removida',
         amountCents,
       }))
       .filter((entry) => entry.amountCents > 0)
@@ -320,7 +325,9 @@ export function useDesktopDashboard() {
           const category =
             transaction.type === 'TRANSFER'
               ? 'Transferência'
-              : categoriesById.get(transaction.categoryId ?? '') ??
+              : billPaymentIds.has(transaction.id)
+                ? BILL_PAYMENT_LABEL
+                : categoriesById.get(transaction.categoryId ?? '') ??
                 'Sem categoria';
           const account =
             accountsById.get(transaction.accountId) ?? 'Conta removida';
@@ -346,7 +353,7 @@ export function useDesktopDashboard() {
             isRecurring: Boolean(transaction.recurrenceId),
           };
         }),
-    [accountsById, categoriesById, transactions],
+    [accountsById, billPaymentIds, categoriesById, transactions],
   );
 
   const changeMonth = useCallback((offset: number) => {
@@ -376,6 +383,7 @@ export function useDesktopDashboard() {
     chartRange,
     changeChartRange,
     summary,
+    cardNotice,
     monthlySeries,
     categoryBreakdown,
     recentTransactions,

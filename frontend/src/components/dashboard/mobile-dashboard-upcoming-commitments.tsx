@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     marginTop: 2,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.secondary,
     fontFamily: mobileFont,
   },
