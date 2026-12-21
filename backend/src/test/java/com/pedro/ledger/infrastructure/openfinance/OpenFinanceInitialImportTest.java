@@ -30,6 +30,9 @@ import org.springframework.jdbc.core.RowMapper;
 
 class OpenFinanceInitialImportTest {
 
+  private static final java.time.Clock CLOCK =
+      java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"));
+
   private static final UUID ITEM = UUID.randomUUID();
   private static final UUID ACCOUNT = UUID.randomUUID();
   private static final LocalDate FROM = LocalDate.parse("2026-10-01");
@@ -141,7 +144,7 @@ class OpenFinanceInitialImportTest {
         Money.of("100.00"), FROM, List.of(new OpenFinanceInitialImport.Posting(
             "external", TransactionType.EXPENSE, Money.of("10.00"), "Compra",
             Instant.parse("2026-10-01T12:00:00Z"))));
-    var result = new OpenFinanceImportStore(accounts, transactions, jdbc, entities)
+    var result = new OpenFinanceImportStore(accounts, transactions, jdbc, entities, CLOCK)
         .initialize(List.of(importData), List.of());
 
     var account = ArgumentCaptor.forClass(Account.class);
@@ -180,7 +183,7 @@ class OpenFinanceInitialImportTest {
         new OpenFinanceInitialImport.AccountPosting(other, credit)
     );
 
-    var result = new OpenFinanceImportStore(accounts, transactions, jdbc, entities)
+    var result = new OpenFinanceImportStore(accounts, transactions, jdbc, entities, CLOCK)
         .initialize(imports, List.of(transfer));
 
     var account = ArgumentCaptor.forClass(Account.class);
