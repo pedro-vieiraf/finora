@@ -48,7 +48,7 @@ docker compose up -d --build
 curl http://localhost:8080/accounts
 ```
 
-The API listens on port 8080. PostgreSQL stores its data in a named Docker volume. Use `docker compose down` to stop the stack while preserving that volume.
+The API listens on port 8080. Both the API and PostgreSQL are published only on `127.0.0.1`, because the local profile does not require an API token. PostgreSQL stores its data in a named Docker volume. Use `docker compose down` to stop the stack while preserving that volume.
 
 For an existing installation, keep using its current Compose project name. The checkout directory normally determines that name, so changing the folder can cause Compose to select a different database volume. The GitHub rename only requires updating the remote URL.
 
@@ -60,7 +60,7 @@ Create `frontend/.env` for your own checkout:
 EXPO_PUBLIC_API_URL=http://localhost:8080
 ```
 
-For a physical phone, use the computer's reachable LAN address in place of `localhost`. On the standard Android emulator, the host address is usually `10.0.2.2`. You can set `EXPO_PUBLIC_API_URL_ANDROID` to override the URL on Android while keeping the web URL for the browser.
+For a physical phone, start Compose with `FINORA_API_BIND` set to the computer address the phone can reach, preferably a private network such as Tailscale (for example, `FINORA_API_BIND=100.x.y.z docker compose up -d`), and use that address in place of `localhost`. Anyone who can reach that address can read and change your data. On the standard Android emulator, the host address is usually `10.0.2.2`. You can set `EXPO_PUBLIC_API_URL_ANDROID` to override the URL on Android while keeping the web URL for the browser.
 
 ```bash
 cd frontend

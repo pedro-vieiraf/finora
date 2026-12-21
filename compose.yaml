@@ -6,7 +6,9 @@ services:
       dockerfile: Dockerfile
     container_name: ledger-app
     ports:
-      - "8080:8080"
+      # Local runs have no API token: publish only on this machine by default.
+      # Set FINORA_API_BIND (for example, the Tailscale IP) to reach it from a phone.
+      - "${FINORA_API_BIND:-127.0.0.1}:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -28,7 +30,7 @@ services:
       POSTGRES_USER: ledger
       POSTGRES_PASSWORD: ledger
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
