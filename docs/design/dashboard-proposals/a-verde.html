@@ -1,0 +1,110 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F5F1;--surface:#FFFFFF;--ink:#1D2420;--ink2:#5B655F;--line:#E3E3DC;--green:#1F5B45;--greenSoft:#E3EDE7;--inc:#1E7A4C;--exp:#A8432F;--debt:#8A5A12;--debtSoft:#F5ECDD}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.inc{color:var(--inc)}.exp{color:var(--exp)}.muted{color:var(--ink2)}
+h2{font-size:17px;font-weight:600}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.sec-h a{font-size:14px;color:var(--green);font-weight:600;text-decoration:none}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:500;font-size:15px}.row .t span{font-size:13px;color:var(--ink2)}
+.row .v{font-weight:600;font-size:15px;text-align:right}
+.ic{width:34px;height:34px;border-radius:10px;background:#EFEEE9;display:grid;place-items:center;flex:none}
+.ic svg{width:18px;height:18px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--debtSoft);color:var(--debt)}
+.pend{font-size:12px;color:var(--ink2);border:1px dashed #C9C9C0;border-radius:6px;padding:1px 6px;margin-left:6px}
+/* mobile */
+.m{max-width:430px;margin:0 auto;padding:20px 20px 100px}
+.m .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.month{display:flex;align-items:center;gap:14px;font-weight:600;font-size:15px}
+.month i{font-style:normal;color:var(--ink2);font-size:18px}
+.hero .lbl{font-size:14px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.hero .big{font-size:40px;font-weight:600;letter-spacing:-.03em;margin:4px 0 2px}
+.hero .big small{font-size:22px;font-weight:500;color:var(--ink2);margin-right:4px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;margin:22px 0 30px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trio div{padding:12px 0}.trio div+div{padding-left:14px;border-left:1px solid var(--line)}
+.trio span{font-size:13px;color:var(--ink2);display:block}.trio b{font-size:16px;font-weight:600}
+section{margin-bottom:28px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 0 18px;font-size:12px;color:var(--ink2)}
+.tabbar div{text-align:center}.tabbar .on{color:var(--green);font-weight:600}
+.tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;display:block;margin:0 auto 3px}
+.fab{position:fixed;right:20px;bottom:86px;background:var(--green);color:#fff;border-radius:14px;padding:13px 18px;font-weight:600;font-size:15px;box-shadow:0 6px 16px rgba(31,91,69,.25)}
+/* desktop */
+.d{display:none}
+@media(min-width:1000px){.m,.tabbar,.fab{display:none}.d{display:grid;grid-template-columns:232px 1fr;min-height:100vh}}
+.side{border-right:1px solid var(--line);padding:24px 16px}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.02em;color:var(--green);padding:0 10px 28px}
+.nav a{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:15px;margin-bottom:2px}
+.nav a.on{background:var(--greenSoft);color:var(--green);font-weight:600}
+.nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.main{padding:32px 40px;max-width:1240px}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.dh h1{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.btn{background:var(--green);color:#fff;border-radius:10px;padding:11px 16px;font-weight:600;font-size:14px}
+.btn2{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.band{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-bottom:32px}
+.band>div{padding:22px 24px}.band>div+div{border-left:1px solid var(--line)}
+.band span{font-size:14px;color:var(--ink2);display:block;margin-bottom:6px}
+.band .big{font-size:36px;font-weight:600;letter-spacing:-.03em}
+.band b{font-size:22px;font-weight:600}
+.band em{font-style:normal;font-size:13px;color:var(--ink2);display:block;margin-top:4px}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:32px}
+.cardrow .v small{display:block;font-weight:400;font-size:13px;color:var(--ink2)}
+.bars{display:flex;align-items:flex-end;gap:18px;height:130px;padding:16px 20px 0}
+.bars div{flex:1;text-align:center;font-size:12px;color:var(--ink2)}
+.bars i{display:block;background:var(--green);border-radius:6px 6px 0 0;margin-bottom:6px}
+.bars i.est{background:repeating-linear-gradient(135deg,#B9CFC3 0 4px,#D6E3DB 4px 8px)}
+</style></head><body>
+<svg style="display:none"><symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="tx" viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3"/></symbol><symbol id="bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></symbol><symbol id="tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol><symbol id="rep" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></symbol><symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="cart" viewBox="0 0 24 24"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></symbol><symbol id="fork" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8"/></symbol><symbol id="car" viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v2M17 19v2"/></symbol><symbol id="in" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6"/></symbol><symbol id="house" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/></symbol><symbol id="play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></symbol><symbol id="music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol></svg>
+
+<div class="m">
+ <div class="top"><div class="month"><i>‹</i>Dezembro de 2026<i>›</i></div><svg width="22" height="22" style="stroke:#5B655F;fill:none;stroke-width:1.8"><use href="#eye"/></svg></div>
+ <div class="hero"><div class="lbl">Saldo em contas</div><div class="big num"><small>R$</small>18.613,72</div><div class="muted" style="font-size:13px">Banrisul, Nubank e Reserva</div></div>
+ <div class="trio num"><div><span>Entrou</span><b class="inc">7.838,70</b></div><div><span>Saiu</span><b class="exp">2.736,60</b></div><div><span>Sobrou</span><b>5.102,10</b></div></div>
+ <section><div class="sec-h"><h2>Faturas</h2><a>Cartões</a></div>
+  <div class="list"><div class="row cardrow"><div class="ic"><svg><use href="#card"/></svg></div><div class="t"><b>Visa Banrisul</b><span>Vence 5 jan</span></div><div class="v num">R$ 2.769,60</div></div>
+  <div class="row cardrow"><div class="ic"><svg><use href="#card"/></svg></div><div class="t"><b>Nubank</b><span>Vence 12 jan · estimativa</span></div><div class="v num">R$ 1.432,80</div></div></div></section>
+ <section><div class="sec-h"><h2>Próximos fixos</h2><a>Ver todos</a></div>
+  <div class="list"><div class="row"><div class="ic"><svg><use href="#in"/></svg></div><div class="t"><b>Salário</b><span>1 jan</span></div><div class="v num inc">+ R$ 7.800,00</div></div>
+  <div class="row"><div class="ic"><svg><use href="#house"/></svg></div><div class="t"><b>Aluguel</b><span>5 jan</span></div><div class="v num">R$ 1.850,00</div></div>
+  <div class="row"><div class="ic"><svg><use href="#music"/></svg></div><div class="t"><b>Spotify</b><span>8 jan · no cartão</span></div><div class="v num">R$ 21,90</div></div></div></section>
+ <section><div class="sec-h"><h2>Últimas movimentações</h2><a>Ver todas</a></div>
+  <div class="list"><div class="row"><div class="ic"><svg><use href="#fork"/></svg></div><div class="t"><b>Restaurante Sabor<span class="pend">pendente</span></b><span>Hoje · Pix</span></div><div class="v num exp">− 45,90</div></div>
+  <div class="row"><div class="ic"><svg><use href="#cart"/></svg></div><div class="t"><b>Supermercado Zaffari</b><span>Ontem · Mercado</span></div><div class="v num exp">− 312,40</div></div>
+  <div class="row"><div class="ic"><svg><use href="#in"/></svg></div><div class="t"><b>Salário Empresa Ltda</b><span>18 dez · Salário</span></div><div class="v num inc">+ 7.800,00</div></div>
+  <div class="row"><div class="ic"><svg><use href="#tx"/></svg></div><div class="t"><b>Para Reserva</b><span>17 dez · Transferência</span></div><div class="v num">1.500,00</div></div></div></section>
+</div>
+<div class="fab">+ Lançar</div>
+<div class="tabbar"><div class="on"><svg><use href="#home"/></svg>Início</div><div><svg><use href="#tx"/></svg>Extrato</div><div><svg><use href="#bank"/></svg>Contas</div><div><svg><use href="#card"/></svg>Cartões</div><div><svg><use href="#rep"/></svg>Fixos</div></div>
+
+<div class="d">
+ <aside class="side"><div class="logo">Finora</div><nav class="nav"><a class="on"><svg><use href="#home"/></svg>Início</a><a><svg><use href="#tx"/></svg>Extrato</a><a><svg><use href="#bank"/></svg>Contas</a><a><svg><use href="#card"/></svg>Cartões</a><a><svg><use href="#rep"/></svg>Fixos</a><a><svg><use href="#tag"/></svg>Categorias</a></nav></aside>
+ <main class="main">
+  <div class="dh"><h1>Dezembro de 2026</h1><div style="display:flex;gap:10px"><div class="btn2">‹ ›</div><div class="btn">+ Lançar</div></div></div>
+  <div class="band num"><div><span>Saldo em contas</span><div class="big">R$ 18.613,72</div><em>3 contas</em></div><div><span>Entrou</span><b class="inc">R$ 7.838,70</b></div><div><span>Saiu</span><b class="exp">R$ 2.736,60</b></div><div><span>Sobrou no mês</span><b>R$ 5.102,10</b></div></div>
+  <div class="cols">
+   <div><section><div class="sec-h"><h2>Últimas movimentações</h2><a>Ver extrato</a></div>
+    <div class="list"><div class="row"><div class="ic"><svg><use href="#fork"/></svg></div><div class="t"><b>Restaurante Sabor<span class="pend">pendente</span></b><span>Hoje · Pix · Banrisul</span></div><div class="v num exp">− R$ 45,90</div></div>
+    <div class="row"><div class="ic"><svg><use href="#cart"/></svg></div><div class="t"><b>Supermercado Zaffari</b><span>Ontem · Mercado · Banrisul</span></div><div class="v num exp">− R$ 312,40</div></div>
+    <div class="row"><div class="ic"><svg><use href="#in"/></svg></div><div class="t"><b>Salário Empresa Ltda</b><span>18 dez · Salário · Banrisul</span></div><div class="v num inc">+ R$ 7.800,00</div></div>
+    <div class="row"><div class="ic"><svg><use href="#tx"/></svg></div><div class="t"><b>Banrisul para Reserva</b><span>17 dez · Transferência</span></div><div class="v num">R$ 1.500,00</div></div>
+    <div class="row"><div class="ic"><svg><use href="#car"/></svg></div><div class="t"><b>Uber</b><span>16 dez · Transporte · Nubank</span></div><div class="v num exp">− R$ 22,50</div></div>
+    <div class="row"><div class="ic"><svg><use href="#house"/></svg></div><div class="t"><b>Aluguel dezembro</b><span>15 dez · Moradia · Banrisul</span></div><div class="v num exp">− R$ 1.850,00</div></div></div></section>
+    <section><div class="sec-h"><h2>Faturas dos próximos meses</h2></div><div class="list"><div class="bars num"><div><i style="height:92px"></i>jan</div><div><i class="est" style="height:34px"></i>fev</div><div><i class="est" style="height:22px"></i>mar</div><div><i class="est" style="height:14px"></i>abr</div><div><i class="est" style="height:10px"></i>mai</div><div><i class="est" style="height:6px"></i>jun</div></div><div style="padding:10px 20px 16px;font-size:13px" class="muted">Janeiro: R$ 4.202,40 nos dois cartões. Hachurado = estimativa.</div></div></section>
+   </div>
+   <div><section><div class="sec-h"><h2>Faturas</h2><a>Cartões</a></div>
+    <div class="list"><div class="row cardrow"><div class="ic"><svg><use href="#card"/></svg></div><div class="t"><b>Visa Banrisul</b><span>Fecha 25 dez · vence 5 jan</span></div><div class="v num">R$ 2.769,60<small>35% do limite</small></div></div>
+    <div class="row cardrow"><div class="ic"><svg><use href="#card"/></svg></div><div class="t"><b>Nubank</b><span>Vence 12 jan · estimativa</span></div><div class="v num">R$ 1.432,80<small>Open Finance</small></div></div></div></section>
+    <section><div class="sec-h"><h2>Próximos fixos</h2><a>Ver todos</a></div>
+    <div class="list"><div class="row"><div class="ic"><svg><use href="#in"/></svg></div><div class="t"><b>Salário</b><span>1 jan</span></div><div class="v num inc">+ R$ 7.800,00</div></div>
+    <div class="row"><div class="ic"><svg><use href="#house"/></svg></div><div class="t"><b>Aluguel</b><span>5 jan</span></div><div class="v num">R$ 1.850,00</div></div>
+    <div class="row"><div class="ic"><svg><use href="#music"/></svg></div><div class="t"><b>Spotify</b><span>8 jan · Nubank cartão</span></div><div class="v num">R$ 21,90</div></div>
+    <div class="row"><div class="ic"><svg><use href="#play"/></svg></div><div class="t"><b>Netflix</b><span>10 jan · Nubank</span></div><div class="v num">R$ 55,90</div></div></div></section>
+   </div></div>
+ </main></div>
+</body></html>

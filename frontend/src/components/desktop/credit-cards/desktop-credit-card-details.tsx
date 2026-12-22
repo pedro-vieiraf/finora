@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
@@ -14,11 +14,12 @@ import { CreditCardUsageBar } from '@/components/credit-cards/credit-card-usage-
 import { DesktopCreditCardPurchaseFormModal } from '@/components/desktop/credit-cards/desktop-credit-card-purchase-form-modal';
 import { formatCurrency } from '@/components/desktop/desktop-format';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { useCreditCardDetails } from '@/hooks/use-credit-card-details';
 import { usePrivacy } from '@/contexts/privacy-context';
@@ -77,10 +78,10 @@ function Icon({
   return <SymbolView name={ICONS[name]} size={size} tintColor={color} />;
 }
 
-const INVOICE_TONES: Record<
+const makeInvoiceTones = (desktopColors: LegacyColors): Record<
   CreditCardInvoice['status'],
   { color: string; background: string }
-> = {
+> => ({
   OPEN: {
     color: desktopColors.primary,
     background: desktopColors.primarySoft,
@@ -97,7 +98,7 @@ const INVOICE_TONES: Record<
     color: desktopColors.income,
     background: desktopColors.incomeSoft,
   },
-};
+});
 
 function StatusBadge({
   label,
@@ -106,6 +107,7 @@ function StatusBadge({
   label: string;
   tone: { color: string; background: string };
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View
       style={[styles.badge, { backgroundColor: tone.background }]}
@@ -126,6 +128,7 @@ function LimitBlock({
   hidden: boolean;
   highlight?: boolean;
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.limitBlock}>
       <Text style={styles.limitLabel}>{label}</Text>
@@ -141,6 +144,8 @@ function LimitBlock({
 }
 
 export function DesktopCreditCardDetails() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
+  const invoiceTones = useMemo(() => makeInvoiceTones(desktopColors), [desktopColors]);
   const router = useRouter();
   const { hidden } = usePrivacy();
   const params = useLocalSearchParams<{ id: string | string[] }>();
@@ -339,7 +344,7 @@ export function DesktopCreditCardDetails() {
             <Icon
               name="plus"
               size={15}
-              color={isActive ? '#FFFFFF' : desktopColors.textMuted}
+              color={isActive ? desktopColors.onPrimary : desktopColors.textMuted}
             />
             <Text
               style={[
@@ -490,7 +495,7 @@ export function DesktopCreditCardDetails() {
             const isHighlighted = highlightedInvoice?.id === invoice.id;
             const highlight = getInvoiceHighlight(invoice);
             const overdue = isInvoiceOverdue(invoice);
-            const tone = INVOICE_TONES[invoice.status];
+            const tone = invoiceTones[invoice.status];
 
             return (
               <Pressable
@@ -735,7 +740,7 @@ function getPurchaseCategory(
   return categoriesById.get(purchase.categoryId) ?? 'Sem categoria';
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -886,7 +891,7 @@ const styles = StyleSheet.create({
     borderColor: desktopColors.border,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,

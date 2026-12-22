@@ -2,7 +2,7 @@
 
 Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, and an Expo client for mobile and web. It combines manual accounts, recurring transactions, and credit card invoices with optional Open Finance sync through Pluggy.
 
-**Latest release · [v2.3.0](https://github.com/pedro-vieiraf/finora/tree/v2.3.0)**
+**Latest release · [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0)**
 
 ## Backend engineering highlights
 
@@ -183,6 +183,7 @@ The automated checks cover financial rules, balance concurrency, REST and persis
 
 ## Releases and license
 
+- [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0) redesigns every screen with light and dark themes, renames subscriptions to Fixos, and shows the hide-values button at the top of the main screens.
 - [v2.3.0](https://github.com/pedro-vieiraf/finora/tree/v2.3.0) counts connected card purchases as expenses, keeps bill payments out of spending, and moves cards to the mobile tab bar.
 - [v2.1.0](https://github.com/pedro-vieiraf/finora/tree/v2.1.0) adds authenticated hosting with Neon and Render, direct Android APK installation, and an itemized monthly invoice chart.
 - [v2.0.0](https://github.com/pedro-vieiraf/finora/tree/v2.0.0) introduced Open Finance via Pluggy, including bank imports, synchronization, and connected card forecasts.

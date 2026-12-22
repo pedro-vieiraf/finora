@@ -18,7 +18,6 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { DesktopAccountFormModal } from '@/components/desktop/accounts/desktop-account-form-modal';
 import { formatCurrency } from '@/components/desktop/desktop-format';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
@@ -41,6 +40,8 @@ import {
   sumAccountBalances,
 } from '@/utils/financial-summary';
 import { maskMoney } from '@/utils/privacy';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
 /** Ícones da página, na mesma biblioteca usada pelo Dashboard. */
 const ICONS = {
@@ -110,6 +111,7 @@ type MenuAnchor = {
 };
 
 export function DesktopAccounts() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const router = useRouter();
   const { hidden } = usePrivacy();
   const { showToast } = useFeedback();
@@ -454,7 +456,7 @@ export function DesktopAccounts() {
             actionsDisabled && styles.buttonDisabled,
           ]}
         >
-          <Icon name="add" size={16} color="#FFFFFF" />
+          <Icon name="add" size={16} color={desktopColors.onPrimary} />
           <Text style={styles.primaryButtonText}>Nova conta</Text>
         </Pressable>
       </View>
@@ -834,7 +836,7 @@ export function DesktopAccounts() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -887,7 +889,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.primaryStrong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,

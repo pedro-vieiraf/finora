@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { desktopColors, desktopFont } from '@/components/desktop/desktop-theme';
-import { mobileColors, mobileFont, mobileRadius } from '@/constants/mobile-theme';
+import { AppText } from '@/components/ui/app-text';
+import { radius, space } from '@/constants/design-tokens';
 import { usePrivacy } from '@/contexts/privacy-context';
+import { useAppTheme } from '@/contexts/theme-context';
+import { formatDescriptionForDisplay } from '@/utils/display-text';
 import {
   getCreditCardInvoice,
   type CreditCardInvoiceDetails,
@@ -27,14 +29,11 @@ type Props = {
   total: number;
   entries: readonly OutstandingInvoiceEntry[];
   connectedCards: readonly OpenFinanceCard[];
-  desktop: boolean;
 };
 
-export function InvoiceEvolutionDetails({ month, total, entries, connectedCards, desktop }: Props) {
+export function InvoiceEvolutionDetails({ month, total, entries, connectedCards }: Props) {
   const { hidden } = usePrivacy();
-  const colors = desktop ? desktopColors : mobileColors;
-  const text = { color: colors.text, fontFamily: desktop ? desktopFont : mobileFont };
-  const secondary = { ...text, color: colors.textSecondary };
+  const { colors } = useAppTheme();
   const invoices = entries.filter(({ invoice }) => invoice.dueDate.startsWith(month));
   const forecasts = connectedCards.flatMap((card) =>
     (card.forecasts ?? [])
@@ -43,58 +42,53 @@ export function InvoiceEvolutionDetails({ month, total, entries, connectedCards,
   );
 
   return (
-    <View style={[styles.panel, !desktop && styles.mobilePanel, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+    <View style={[styles.panel, { borderColor: colors.border }]}>
       <View style={styles.row}>
-        <Text accessibilityRole="header" style={[styles.title, styles.label, text]}>
-          {monthFormatter.format(new Date(`${month}-01T00:00:00Z`))}
-        </Text>
-        <Text style={[styles.title, styles.amount, text]}>{maskMoney(money(total), hidden)}</Text>
+        <AppText variant="bodyStrong" accessibilityRole="header" style={styles.label}>
+          {capitalize(monthFormatter.format(new Date(`${month}-01T00:00:00Z`)))}
+        </AppText>
+        <AppText variant="bodyStrong" numeric>{maskMoney(money(total), hidden)}</AppText>
       </View>
       {invoices.length === 0 && forecasts.length === 0 ? (
-        <Text style={secondary}>Nenhuma fatura ou previsão para este mês.</Text>
+        <AppText tone="secondary">Nenhuma fatura ou previsão para este mês.</AppText>
       ) : null}
 
       {invoices.map(({ card, invoice }) => (
         <View key={invoice.id} style={[styles.group, { borderColor: colors.border }]}>
           <View style={styles.row}>
-            <Text style={[styles.label, text]}>{card.name} · Em aberto</Text>
-            <Text style={[styles.amount, text]}>{maskMoney(money(invoice.remainingAmount, invoice.currency), hidden)}</Text>
+            <AppText variant="bodyMedium" style={styles.label}>{card.name}, em aberto</AppText>
+            <AppText variant="bodyMedium" numeric>{maskMoney(money(invoice.remainingAmount, invoice.currency), hidden)}</AppText>
           </View>
           {invoice.paidAmount > 0 ? (
-            <Text style={secondary}>
+            <AppText variant="label" tone="secondary">
               Pagamentos desta fatura: {maskMoney(money(invoice.paidAmount, invoice.currency), hidden)}
-            </Text>
+            </AppText>
           ) : null}
-          <ManualInvoicePurchases
-            cardId={card.id}
-            invoiceId={invoice.id}
-            text={text}
-            hidden={hidden}
-          />
+          <ManualInvoicePurchases cardId={card.id} invoiceId={invoice.id} hidden={hidden} />
         </View>
       ))}
 
       {forecasts.map(({ card, forecast }) => (
         <View key={card.id} style={[styles.group, { borderColor: colors.border }]}>
           <View style={styles.row}>
-            <Text style={[styles.label, text]}>
-              {card.bankName} · {forecast.estimated ? 'Estimativa' : 'Previsão'}
-            </Text>
-            <Text style={[styles.amount, text]}>{maskMoney(money(forecast.total), hidden)}</Text>
+            <AppText variant="bodyMedium" style={styles.label}>
+              {card.bankName}, {forecast.estimated ? 'estimativa' : 'previsão'}
+            </AppText>
+            <AppText variant="bodyMedium" numeric>{maskMoney(money(forecast.total), hidden)}</AppText>
           </View>
           {forecast.entries?.length ? forecast.entries.map((entry) => (
             <View key={entry.id} style={styles.row}>
-              <Text style={[styles.label, secondary]}>
-                {entry.description || (entry.direction === 'CREDIT' ? 'Crédito' : 'Compra')}
+              <AppText variant="label" tone="secondary" style={styles.label}>
+                {formatDescriptionForDisplay(entry.description) || (entry.direction === 'CREDIT' ? 'Crédito' : 'Compra')}
                 {entry.totalInstallments && entry.totalInstallments > 1 && entry.installmentNumber
-                  ? ` · ${entry.installmentNumber}/${entry.totalInstallments}` : ''}
-              </Text>
+                  ? ` ${entry.installmentNumber}/${entry.totalInstallments}` : ''}
+              </AppText>
               {entry.amount !== null ? (
-                <Text style={[styles.amount, text]}>{maskMoney(money(entry.amount), hidden)}</Text>
+                <AppText variant="label" numeric>{maskMoney(money(entry.amount), hidden)}</AppText>
               ) : null}
             </View>
           )) : (
-            <Text style={secondary}>Detalhes dos lançamentos indisponíveis.</Text>
+            <AppText variant="label" tone="secondary">Detalhes dos lançamentos indisponíveis.</AppText>
           )}
         </View>
       ))}
@@ -102,10 +96,9 @@ export function InvoiceEvolutionDetails({ month, total, entries, connectedCards,
   );
 }
 
-function ManualInvoicePurchases({ cardId, invoiceId, text, hidden }: {
+function ManualInvoicePurchases({ cardId, invoiceId, hidden }: {
   cardId: string;
   invoiceId: string;
-  text: { color: string; fontFamily: string };
   hidden: boolean;
 }) {
   const [result, setResult] = useState<CreditCardInvoiceDetails | 'error' | null>(null);
@@ -119,31 +112,32 @@ function ManualInvoicePurchases({ cardId, invoiceId, text, hidden }: {
     return () => { active = false; };
   }, [cardId, invoiceId]);
 
-  if (result === null) return <Text style={text}>Carregando compras…</Text>;
-  if (result === 'error') return <Text style={text}>Não foi possível carregar as compras.</Text>;
+  if (result === null) return <AppText variant="label" tone="secondary">Carregando compras</AppText>;
+  if (result === 'error') return <AppText variant="label" tone="secondary">Não foi possível carregar as compras.</AppText>;
 
   const rows = result.purchases.flatMap((purchase) =>
     purchase.installments.filter((part) => part.invoiceId === invoiceId)
       .map((part) => (
         <View key={part.id} style={styles.row}>
-          <Text style={[styles.label, text]}>
-            {purchase.description}
-            {purchase.installmentCount > 1 ? ` · ${part.number}/${purchase.installmentCount}` : ''}
-          </Text>
-          <Text style={[styles.amount, text]}>{maskMoney(money(part.amount, purchase.currency), hidden)}</Text>
+          <AppText variant="label" tone="secondary" style={styles.label}>
+            {formatDescriptionForDisplay(purchase.description)}
+            {purchase.installmentCount > 1 ? ` ${part.number}/${purchase.installmentCount}` : ''}
+          </AppText>
+          <AppText variant="label" numeric>{maskMoney(money(part.amount, purchase.currency), hidden)}</AppText>
         </View>
       )),
   );
 
-  return rows.length ? rows : <Text style={text}>Nenhuma compra disponível.</Text>;
+  return rows.length ? rows : <AppText variant="label" tone="secondary">Nenhuma compra disponível.</AppText>;
+}
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 const styles = StyleSheet.create({
-  panel: { marginTop: 12, padding: 14, borderWidth: 1, borderRadius: 12, gap: 12 },
-  mobilePanel: { padding: 16, borderRadius: mobileRadius.large, gap: 16 },
-  title: { fontSize: 14, fontWeight: '700' },
-  group: { borderTopWidth: 1, paddingTop: 10, gap: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
+  panel: { marginTop: space.lg, paddingTop: space.lg, borderTopWidth: 1, gap: space.md },
+  group: { borderTopWidth: 1, paddingTop: space.md, gap: space.sm, borderRadius: radius.sm },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md },
   label: { flexShrink: 1, minWidth: 0 },
-  amount: { textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

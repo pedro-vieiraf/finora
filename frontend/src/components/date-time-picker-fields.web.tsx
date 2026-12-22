@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 import type { CSSProperties } from 'react';
-import { mobileColors } from '@/constants/mobile-theme';
 
 import type { DateTimePickerFieldsProps } from './date-time-picker-fields';
 import { Fonts } from '@/constants/theme';
@@ -8,12 +7,8 @@ import {
   formatDateParts,
   parseLocalDateTime,
 } from '@/utils/date-time';
-
-const COLORS = {
-  surface: mobileColors.surface,
-  text: mobileColors.text,
-  border: mobileColors.border,
-};
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
 function padNumber(value: number) {
   return String(value).padStart(2, '0');
@@ -31,12 +26,11 @@ function toIsoDateInput(date: Date) {
 const dateInputStyle: CSSProperties = {
   flex: 2,
   minWidth: 0,
-  backgroundColor: COLORS.surface,
-  border: `1px solid ${COLORS.border}`,
-  borderRadius: 13,
-  padding: '12px 14px',
-  color: COLORS.text,
-  fontSize: 14,
+  minHeight: 44,
+  boxSizing: 'border-box',
+  borderRadius: 10,
+  padding: '10px 12px',
+  fontSize: 15,
   fontFamily: Fonts.sans,
   fontVariantNumeric: 'tabular-nums',
 };
@@ -44,12 +38,11 @@ const dateInputStyle: CSSProperties = {
 const timeInputStyle: CSSProperties = {
   flex: 1,
   minWidth: 0,
-  backgroundColor: COLORS.surface,
-  border: `1px solid ${COLORS.border}`,
-  borderRadius: 13,
-  padding: '12px 14px',
-  color: COLORS.text,
-  fontSize: 14,
+  minHeight: 44,
+  boxSizing: 'border-box',
+  borderRadius: 10,
+  padding: '10px 12px',
+  fontSize: 15,
   fontFamily: Fonts.sans,
   fontVariantNumeric: 'tabular-nums',
 };
@@ -88,6 +81,13 @@ export default function DateTimePickerFields(
       variant = 'mobile',
     }: DateTimePickerFieldsProps,
 ) {
+  const { styles, desktopColors: themeColors } = useLegacyThemedStyles(makeStyles);
+  const inputColors: CSSProperties = {
+    backgroundColor: variant === 'desktop' ? themeColors.surface : themeColors.background,
+    border: `1px solid ${themeColors.border}`,
+    color: themeColors.text,
+    colorScheme: 'light dark',
+  };
   const currentDate = parseLocalDateTime(date, '00:00');
   const parsedTime = parseLocalDateTime(date, time || '00:00');
   const isDesktop = variant === 'desktop';
@@ -117,7 +117,7 @@ export default function DateTimePickerFields(
             type="date"
             value={currentDate ? toIsoDateInput(currentDate) : ''}
             onChange={(event) => handleDateChange(event.target.value)}
-            style={isDesktop ? desktopDateInputStyle : dateInputStyle}
+            style={{ ...(isDesktop ? desktopDateInputStyle : dateInputStyle), ...inputColors }}
             aria-label="Data da transação"
         />
         <input
@@ -126,17 +126,19 @@ export default function DateTimePickerFields(
                 ? `${padNumber(parsedTime.getHours())}:${padNumber(parsedTime.getMinutes())}`
                 : ''}
             onChange={(event) => handleTimeChange(event.target.value)}
-            style={isDesktop ? desktopTimeInputStyle : timeInputStyle}
+            style={{ ...(isDesktop ? desktopTimeInputStyle : timeInputStyle), ...inputColors }}
             aria-label="Horário da transação"
         />
       </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: LegacyColors) => {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 8,
     alignItems: 'stretch',
   },
 });
+};

@@ -9,22 +9,23 @@ import {
 } from 'react-native';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { SymbolView } from 'expo-symbols';
-import { mobileColors } from '@/constants/mobile-theme';
 
 import {
   formatDateParts,
   parseLocalDate,
 } from '@/utils/date-time';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
-const COLORS = {
-  surface: mobileColors.surface,
-  primary: mobileColors.primary,
-  primaryLight: mobileColors.primarySoft,
-  text: mobileColors.text,
-  secondary: mobileColors.textSecondary,
-  border: mobileColors.border,
-  overlay: mobileColors.overlay,
-};
+const makeCOLORS = (c: LegacyColors) => ({
+  surface: c.surface,
+  primary: c.primary,
+  primaryLight: c.primarySoft,
+  text: c.text,
+  secondary: c.textSecondary,
+  border: c.border,
+  overlay: c.overlay,
+});
 
 export interface DatePickerFieldProps {
   /** Data atual no formato `DD/MM/AAAA`. */
@@ -46,6 +47,8 @@ export default function DatePickerField(
       accessibilityLabel = 'Selecionar data',
     }: DatePickerFieldProps,
 ) {
+  const { styles, desktopColors: themeColors } = useLegacyThemedStyles(makeStyles);
+  const COLORS = makeCOLORS(themeColors);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [draft, setDraft] = useState<Date>(new Date());
 
@@ -159,13 +162,15 @@ export default function DatePickerField(
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: LegacyColors) => {
+  const COLORS = makeCOLORS(c);
+  return StyleSheet.create({
   field: {
-    minHeight: 48,
-    backgroundColor: COLORS.surface,
+    minHeight: 44,
+    backgroundColor: c.background,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 13,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 13,
     flexDirection: 'row',
@@ -223,3 +228,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+};

@@ -1,10 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-const USAGE_COLORS = {
-  normal: '#1F5B45',
-  warning: '#A36A1F',
-  danger: '#B5473C',
-} as const;
+import { useAppTheme } from '@/contexts/theme-context';
+
 
 const WARNING_THRESHOLD = 0.7;
 const DANGER_THRESHOLD = 0.9;
@@ -25,16 +22,17 @@ export function CreditCardUsageBar({
   ratio,
   thickness = 6,
 }: CreditCardUsageBarProps) {
+  const { colors } = useAppTheme();
   const safeRatio = Number.isFinite(ratio)
     ? Math.min(1, Math.max(0, ratio))
     : 0;
 
   const color =
     safeRatio >= DANGER_THRESHOLD
-      ? USAGE_COLORS.danger
+      ? colors.expense
       : safeRatio >= WARNING_THRESHOLD
-        ? USAGE_COLORS.warning
-        : USAGE_COLORS.normal;
+        ? colors.debt
+        : colors.primary;
 
   return (
     <View
@@ -47,7 +45,7 @@ export function CreditCardUsageBar({
       }}
       style={[
         styles.track,
-        { height: thickness, borderRadius: thickness / 2 },
+        { height: thickness, borderRadius: thickness / 2, backgroundColor: colors.border },
       ]}
     >
       <View
@@ -68,7 +66,6 @@ const styles = StyleSheet.create({
   track: {
     width: '100%',
     overflow: 'hidden',
-    backgroundColor: '#E4E7E0',
   },
   fill: {
     height: '100%',

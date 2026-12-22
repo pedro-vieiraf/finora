@@ -2,7 +2,9 @@ import { useRef, useState, type PropsWithChildren } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { mobileColors, mobileFont } from '@/constants/mobile-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { mobileFont } from '@/constants/mobile-theme';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { API_URL, ApiError, requiresApiToken, signInToApi } from '@/services/api';
 
@@ -11,6 +13,7 @@ import { createRememberedApiAccess } from '@/services/remembered-api-access';
 const rememberedAccess = createRememberedApiAccess(API_URL ?? '', SecureStore);
 
 export function ApiAccessGate({ children }: PropsWithChildren) {
+  const { styles, desktopColors: mobileColors } = useLegacyThemedStyles(makeStyles);
   const { showToast } = useFeedback();
   const [biometricsAvailable] = useState(
     () => requiresApiToken && Platform.OS === 'android' && SecureStore.canUseBiometricAuthentication(),
@@ -125,7 +128,7 @@ export function ApiAccessGate({ children }: PropsWithChildren) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (mobileColors: LegacyColors) => StyleSheet.create({
   screen: {
     flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24,
     backgroundColor: mobileColors.background,
@@ -146,5 +149,5 @@ const styles = StyleSheet.create({
   },
   biometricButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   biometricLabel: { fontFamily: mobileFont, fontWeight: '700', color: mobileColors.primary },
-  buttonText: { fontFamily: mobileFont, fontWeight: '700', color: mobileColors.surface },
+  buttonText: { fontFamily: mobileFont, fontWeight: '700', color: mobileColors.onPrimary },
 });

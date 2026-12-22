@@ -1,120 +1,116 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  desktopColors,
-  desktopFont,
-  desktopLayout,
-  desktopShadows,
-} from '@/components/desktop/desktop-theme';
+import { AppText } from '@/components/ui/app-text';
+import { layout, radius, space, type Palette } from '@/constants/design-tokens';
 import { usePrivacy } from '@/contexts/privacy-context';
-import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
+import { useAppTheme } from '@/contexts/theme-context';
+import { ICONS } from '@/components/ui/finance';
+import type { ThemePreference } from '@/utils/theme-preference';
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'Automático' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+];
+
+const LINKS = [
+  { label: 'Categorias', href: '/categories' },
+  { label: 'Sobre o Finora', href: '/about' },
+] as const;
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { hidden, setHidden } = usePrivacy();
-  const isDesktop = useIsDesktopLayout();
+  const { colors, preference, setPreference } = useAppTheme();
+  const styles = makeStyles(colors);
 
   return (
-    <SafeAreaView
-      style={[styles.screen, isDesktop && styles.screenDesktop]}
-      edges={['top', 'bottom']}
-    >
-      <View style={styles.card}>
-        <Text style={styles.eyebrow}>Finora</Text>
-        <Text style={styles.title}>Configurações</Text>
-        <View style={styles.setting}>
-          <View style={styles.settingCopy}>
-            <Text style={styles.settingTitle}>Ocultar valores</Text>
-            <Text style={styles.text}>Esconde saldos e valores durante esta sessão</Text>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <AppText variant="title" accessibilityRole="header">Configurações</AppText>
+
+        <View style={styles.group}>
+          <View style={styles.setting}>
+            <View style={styles.copy}>
+              <AppText variant="bodyMedium">Tema</AppText>
+              <AppText variant="label" tone="secondary">Automático segue o tema do aparelho.</AppText>
+            </View>
           </View>
-          <Switch accessibilityLabel="Ocultar valores" value={hidden} onValueChange={setHidden}
-            trackColor={{ true: desktopColors.primary, false: desktopColors.borderStrong }} />
+          <View style={styles.segmented} accessibilityRole="radiogroup">
+            {THEME_OPTIONS.map((option) => {
+              const selected = option.value === preference;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  onPress={() => setPreference(option.value)}
+                  style={[styles.segment, selected && styles.segmentSelected]}
+                >
+                  <AppText variant={selected ? 'labelStrong' : 'label'} tone={selected ? 'default' : 'secondary'}>
+                    {option.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={[styles.setting, styles.divider]}>
+            <View style={styles.copy}>
+              <AppText variant="bodyMedium">Ocultar valores</AppText>
+              <AppText variant="label" tone="secondary">Esconde saldos e valores durante esta sessão.</AppText>
+            </View>
+            <Switch
+              accessibilityLabel="Ocultar valores"
+              value={hidden}
+              onValueChange={setHidden}
+              trackColor={{ true: colors.primary, false: colors.border }}
+            />
+          </View>
+        </View>
+
+        <View style={styles.group}>
+          {LINKS.map((link, index) => (
+            <Pressable
+              key={link.href}
+              accessibilityRole="link"
+              onPress={() => router.push(link.href)}
+              style={({ pressed }) => [styles.linkRow, index > 0 && styles.linkDivider, pressed && { opacity: 0.7 }]}
+            >
+              <AppText variant="bodyMedium">{link.label}</AppText>
+              <SymbolView name={ICONS.next} size={18} tintColor={colors.textSecondary} />
+            </Pressable>
+          ))}
         </View>
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-              return;
-            }
-
-            router.replace('/');
-          }}
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-          ]}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          style={({ pressed }) => [styles.back, pressed && { opacity: 0.7 }]}
         >
-          <Text style={styles.buttonText}>Voltar</Text>
+          <AppText variant="labelStrong" tone="primary">Voltar</AppText>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  setting: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  settingCopy: { flex: 1 },
-  settingTitle: { color: desktopColors.text, fontFamily: desktopFont, fontWeight: '600', fontSize: 16 },
-  screen: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: desktopColors.background,
-  },
-  screenDesktop: {
-    padding: desktopLayout.pagePadding,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 520,
-    padding: 28,
-    borderRadius: desktopLayout.radius,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-    ...desktopShadows.card,
-  },
-  eyebrow: {
-    color: desktopColors.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  title: {
-    marginTop: 8,
-    color: desktopColors.text,
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-    fontFamily: desktopFont,
-  },
-  text: {
-    marginTop: 10,
-    color: desktopColors.textSecondary,
-    fontSize: 13,
-    lineHeight: 20,
-    fontFamily: desktopFont,
-  },
-  button: {
-    alignSelf: 'flex-start',
-    marginTop: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 11,
-    backgroundColor: desktopColors.primarySoft,
-  },
-  buttonPressed: {
-    opacity: 0.72,
-  },
-  buttonText: {
-    color: desktopColors.primary,
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: layout.mobilePadding, paddingTop: space.page, gap: space.xxl },
+    group: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+    setting: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+    divider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg, marginTop: space.sm },
+    linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.touchTarget },
+    linkDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
+    copy: { flex: 1, gap: 2 },
+    segmented: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: 3 },
+    segment: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+    segmentSelected: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    back: { alignSelf: 'flex-start', minHeight: layout.touchTarget, justifyContent: 'center' },
+  });
+}

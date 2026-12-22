@@ -21,8 +21,6 @@ import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { formatCurrency } from '@/components/desktop/desktop-format';
 import {
-  desktopColors,
-  desktopFont,
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
@@ -41,10 +39,24 @@ import {
   type TransactionFormMode,
 } from '@/components/transactions/transaction-form-modal';
 import { useFeedback } from '@/contexts/feedback-context';
-import { ConnectedPurchasesInTransactions } from '@/components/credit-cards/open-finance-card-bills';
+import { CardPurchasesSection } from '@/components/transactions/card-purchases-section';
+import { AppText } from '@/components/ui/app-text';
+import {
+  ICONS as FINANCE_ICONS,
+  money,
+  MonthFigures,
+  PrimaryButton,
+  RowIcon,
+  SecondaryButton,
+  Tag,
+  transactionIcon,
+} from '@/components/ui/finance';
+import { formatDescriptionForDisplay } from '@/utils/display-text';
 import { getPeriodBounds } from '@/utils/desktop-transaction-filters';
 import { useTransactions } from '@/contexts/transactions-context';
 import type { TransactionType } from '@/services/transactions-api';
+import { layout, radius, space, type LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
 type SelectOption = {
   label: string;
@@ -150,29 +162,11 @@ type TransactionTone = {
   prefix: string;
 };
 
-const TONES: Record<TransactionType, TransactionTone> = {
-  INCOME: {
-    foreground: desktopColors.income,
-    background: desktopColors.incomeSoft,
-    label: 'Receita',
-    icon: 'income',
-    prefix: '+ ',
-  },
-  EXPENSE: {
-    foreground: desktopColors.expense,
-    background: desktopColors.expenseSoft,
-    label: 'Despesa',
-    icon: 'expense',
-    prefix: '− ',
-  },
-  TRANSFER: {
-    foreground: desktopColors.transfer,
-    background: desktopColors.transferSoft,
-    label: 'Transferência',
-    icon: 'transfer',
-    prefix: '',
-  },
-};
+const makeTones = (desktopColors: LegacyColors): Record<TransactionType, TransactionTone> => ({
+  INCOME: { foreground: desktopColors.income, background: desktopColors.incomeSoft, label: 'Entrada', icon: 'income', prefix: '+ ' },
+  EXPENSE: { foreground: desktopColors.expense, background: desktopColors.expenseSoft, label: 'Saída', icon: 'expense', prefix: '− ' },
+  TRANSFER: { foreground: desktopColors.text, background: desktopColors.surfaceMuted, label: 'Transferência', icon: 'transfer', prefix: '' },
+});
 
 const ROW_MENU_WIDTH = 172;
 const ROW_MENU_HEIGHT = 96;
@@ -188,6 +182,7 @@ function FilterSelect({
   options: SelectOption[];
   onChange: (value: string) => void;
 }) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const triggerRef = useRef<ViewInstance>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [anchor, setAnchor] = useState({ x: 12, y: 12, width: 220 });
@@ -319,7 +314,8 @@ function TransactionRow({
     transaction: DesktopTransaction,
   ) => void;
 }) {
-  const tone = TONES[transaction.type];
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
+  const tone = makeTones(desktopColors)[transaction.type];
   const { hidden } = usePrivacy();
   const amount = maskMoney(
     `${tone.prefix}${formatCurrency(
@@ -337,22 +333,15 @@ function TransactionRow({
       </View>
 
       <View style={styles.descriptionCell}>
+        <RowIcon name={transactionIcon(transaction.type, transaction.categoryId ? transaction.category : null)} />
         <View style={styles.descriptionLine}>
           <Text style={styles.descriptionText} numberOfLines={1}>
-            {transaction.description}
+            {formatDescriptionForDisplay(transaction.description)}
           </Text>
 
           {transaction.isRecurring ? (
-            <View
-              accessibilityLabel="Transação gerada por recorrência"
-              style={styles.recurringBadge}
-            >
-              <Icon
-                name="recurring"
-                size={10}
-                color={desktopColors.primary}
-              />
-              <Text style={styles.recurringBadgeText}>Recorrente</Text>
+            <View accessibilityLabel="Lançamento gerado por um fixo">
+              <Tag label="fixo" />
             </View>
           ) : null}
         </View>
@@ -368,20 +357,6 @@ function TransactionRow({
         <Text style={styles.cellText} numberOfLines={1}>
           {transaction.accountLabel}
         </Text>
-      </View>
-
-      <View style={styles.typeCell}>
-        <View
-          style={[
-            styles.typeBadge,
-            { backgroundColor: tone.background },
-          ]}
-        >
-          <Icon name={tone.icon} size={12} color={tone.foreground} />
-          <Text style={[styles.typeBadgeText, { color: tone.foreground }]}>
-            {tone.label}
-          </Text>
-        </View>
       </View>
 
       <View style={styles.amountCell}>
@@ -429,6 +404,7 @@ function Pagination({
   rangeEnd: number;
   onChange: (page: number) => void;
 }) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.pagination}>
       <Text style={styles.paginationInfo}>
@@ -484,6 +460,7 @@ function Pagination({
 }
 
 export function DesktopTransactions() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const { showToast } = useFeedback();
   const { deleteTransaction } = useTransactions();
 
@@ -491,6 +468,9 @@ export function DesktopTransactions() {
     accounts,
     activeAccounts,
     categories,
+    filteredTransactions,
+    summary,
+    cardNotice,
     pagination,
     totalCount,
     isInitialLoading,
@@ -517,6 +497,13 @@ export function DesktopTransactions() {
   } = useDesktopTransactions();
 
   const purchasePeriod = getPeriodBounds(period, new Date(), customStart, customEnd);
+  const { hidden } = usePrivacy();
+  const show = (value: string) => maskMoney(value, hidden);
+  const transferTotal = filteredTransactions.reduce(
+    (total, transaction) =>
+      transaction.type === 'TRANSFER' && transaction.currency === 'BRL' ? total + transaction.amount : total,
+    0,
+  );
 
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
@@ -644,52 +631,36 @@ export function DesktopTransactions() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.pageHeader}>
-        <View style={styles.heading}>
-          <Text style={styles.title}>Transações</Text>
-          <Text style={styles.subtitle}>
-            Pesquise, filtre e gerencie todas as movimentações das suas contas.
-          </Text>
-        </View>
-
+        <AppText variant="title" accessibilityRole="header">Transações</AppText>
         <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Atualizar transações"
+          <SecondaryButton
+            label={refreshing ? 'Atualizando' : 'Atualizar'}
+            iconName={FINANCE_ICONS.refresh}
             disabled={refreshing}
             onPress={() => void refreshAll()}
-            style={({ pressed }) => [
-              styles.refreshButton,
-              pressed && styles.refreshButtonPressed,
-              refreshing && styles.refreshButtonDisabled,
-            ]}
-          >
-            {refreshing ? (
-              <ActivityIndicator size="small" color={desktopColors.primary} />
-            ) : (
-              <Icon
-                name="refresh"
-                size={16}
-                color={desktopColors.primary}
-              />
-            )}
-            <Text style={styles.refreshLabel}>
-              {refreshing ? 'Atualizando' : 'Atualizar'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Nova transação"
-            onPress={openCreate}
-            style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && styles.primaryButtonPressed,
-            ]}
-          >
-            <Icon name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.primaryButtonText}>Nova transação</Text>
-          </Pressable>
+          />
+          <PrimaryButton label="Lançar" onPress={openCreate} />
         </View>
+      </View>
+
+      <View style={styles.band}>
+        <MonthFigures
+          large
+          framed={false}
+          figures={[
+            { label: 'Entrou', value: show(money(summary.income)), tone: 'income' },
+            { label: 'Saiu', value: show(money(summary.expense)), tone: 'expense' },
+            {
+              label: 'Sobrou',
+              value: show(`${summary.result < 0 ? '− ' : ''}${money(summary.result)}`),
+              tone: summary.result < 0 ? 'expense' : 'default',
+            },
+          ]}
+        />
+        <AppText variant="label" tone="secondary" style={styles.bandNote}>
+          {cardNotice ? `${cardNotice} ` : ''}Soma das transações filtradas, com as compras no cartão e sem o pagamento da fatura. Transferências entre contas ficam fora do resultado
+          {transferTotal > 0 ? ` (${show(money(transferTotal))} no período)` : ''}.
+        </AppText>
       </View>
 
       <View style={styles.filtersCard}>
@@ -833,7 +804,7 @@ export function DesktopTransactions() {
       ) : null}
 
       {(type === 'all' || type === 'expense') && categoryId === 'all' ? (
-        <ConnectedPurchasesInTransactions desktop matches={(entry, card) => {
+        <CardPurchasesSection matches={(entry, card) => {
           if (!entry.date || (accountId !== 'all' && !accounts.some(
             (account) => account.id === accountId && account.name === card.bankName,
           ))) return false;
@@ -888,7 +859,7 @@ export function DesktopTransactions() {
                 ]}
               >
                 <Icon name="add" size={14} color={desktopColors.primary} />
-                <Text style={styles.emptyButtonText}>Nova transação</Text>
+                <Text style={styles.emptyButtonText}>Lançar</Text>
               </Pressable>
             </View>
           ) : pagination.total === 0 ? (
@@ -927,7 +898,6 @@ export function DesktopTransactions() {
                 <Text style={[styles.headCell, styles.accountCell]}>
                   Conta
                 </Text>
-                <Text style={[styles.headCell, styles.typeCell]}>Tipo</Text>
                 <Text style={[styles.headCell, styles.amountHeader]}>
                   Valor
                 </Text>
@@ -1066,130 +1036,27 @@ export function DesktopTransactions() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
+  bandNote: { marginTop: space.xs },
+  band: { backgroundColor: desktopColors.surface, borderWidth: 1, borderColor: desktopColors.border, borderRadius: radius.lg + 2, paddingVertical: space.lg, paddingHorizontal: space.xxl, marginBottom: space.xl },
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
   },
-  content: {
-    width: '100%',
-    maxWidth: desktopLayout.contentMaxWidth,
-    alignSelf: 'center',
-    padding: desktopLayout.pagePadding,
-    paddingBottom: 48,
-    gap: 20,
-  },
-  pageHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 20,
-  },
-  heading: {
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 260,
-  },
-  title: {
-    color: desktopColors.text,
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    fontFamily: desktopFont,
-  },
-  subtitle: {
-    marginTop: 6,
-    color: desktopColors.textSecondary,
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: desktopFont,
-  },
+  content: { width: '100%', maxWidth: layout.desktopMaxWidth, alignSelf: 'center', padding: layout.desktopPadding, paddingBottom: 64 },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xl, marginBottom: space.xxl },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  refreshButton: {
-    height: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-  },
-  refreshButtonPressed: {
-    backgroundColor: desktopColors.surfaceMuted,
-  },
-  refreshButtonDisabled: {
-    opacity: 0.72,
-  },
-  refreshLabel: {
-    color: desktopColors.text,
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  primaryButton: {
-    height: 42,
-    flexDirection: 'row',
-    gap: 7,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: desktopColors.primary,
-  },
-  primaryButtonPressed: {
-    backgroundColor: desktopColors.primaryStrong,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  filtersCard: {
-    backgroundColor: desktopColors.surface,
-    borderRadius: desktopLayout.radius,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    padding: 18,
-    gap: 14,
-    ...desktopShadows.card,
-  },
-  filtersRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-end',
-    gap: 12,
-  },
-  searchField: {
-    flexGrow: 2,
-    flexBasis: 260,
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 46,
-    paddingHorizontal: 13,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-  },
+  filtersCard: { gap: space.md, marginBottom: space.section },
+  filtersRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.md },
+  searchField: { flexGrow: 2, flexBasis: 260, flexDirection: 'row', alignItems: 'center', height: layout.touchTarget, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: desktopColors.border, backgroundColor: desktopColors.surface },
   searchIcon: {
     marginRight: 8,
   },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    color: desktopColors.text,
-    fontSize: 12,
-    paddingVertical: 11,
-    fontFamily: desktopFont,
-  },
+  searchInput: { flex: 1, minWidth: 0, color: desktopColors.text, fontSize: 15, paddingVertical: space.sm },
   clearSearch: {
     paddingLeft: 8,
   },
@@ -1199,35 +1066,12 @@ const styles = StyleSheet.create({
     minWidth: 160,
     gap: 6,
   },
-  filterLabel: {
-    color: desktopColors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  filterTrigger: {
-    height: 46,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 13,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-  },
+  filterLabel: { color: desktopColors.textSecondary, fontSize: 13 },
+  filterTrigger: { height: layout.touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: desktopColors.border, backgroundColor: desktopColors.surface },
   filterTriggerPressed: {
     backgroundColor: desktopColors.surfaceMuted,
   },
-  filterValue: {
-    flex: 1,
-    minWidth: 0,
-    color: desktopColors.text,
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: desktopFont,
-  },
+  filterValue: { flex: 1, minWidth: 0, color: desktopColors.text, fontSize: 15 },
   customRange: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1246,38 +1090,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  typeGroup: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    padding: 4,
-    borderRadius: 13,
-    backgroundColor: desktopColors.surfaceMuted,
-  },
-  typeButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  typeButtonActive: {
-    backgroundColor: desktopColors.surface,
-    shadowColor: desktopColors.shadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  typeButtonPressed: {
-    backgroundColor: desktopColors.surface,
-  },
-  typeButtonText: {
-    color: desktopColors.textSecondary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  typeButtonTextActive: {
-    color: desktopColors.primary,
-  },
+  typeGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  typeButton: { minHeight: 36, justifyContent: 'center', paddingHorizontal: space.md + 2, borderRadius: radius.md, borderWidth: 1, borderColor: desktopColors.border, backgroundColor: desktopColors.surface },
+  typeButtonActive: { backgroundColor: desktopColors.primary, borderColor: desktopColors.primary },
+  typeButtonPressed: { backgroundColor: desktopColors.surfaceMuted },
+  typeButtonText: { color: desktopColors.textSecondary, fontSize: 13, fontWeight: '600' },
+  typeButtonTextActive: { color: desktopColors.onPrimary },
   clearFiltersButton: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -1286,17 +1104,8 @@ const styles = StyleSheet.create({
   clearFiltersButtonPressed: {
     backgroundColor: desktopColors.surfaceMuted,
   },
-  clearFiltersText: {
-    color: desktopColors.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  filterHint: {
-    color: desktopColors.textMuted,
-    fontSize: 11,
-    fontFamily: desktopFont,
-  },
+  clearFiltersText: { color: desktopColors.primary, fontSize: 13, fontWeight: '600' },
+  filterHint: { color: desktopColors.textSecondary, fontSize: 13 },
   loadingCard: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -1307,65 +1116,18 @@ const styles = StyleSheet.create({
     borderColor: desktopColors.border,
     backgroundColor: desktopColors.surface,
   },
-  loadingText: {
-    color: desktopColors.textSecondary,
-    fontSize: 12,
-    fontFamily: desktopFont,
-  },
-  tableCard: {
-    overflow: 'hidden',
-    borderRadius: desktopLayout.radius,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-    ...desktopShadows.card,
-  },
-  tableHeader: {
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 14,
-  },
+  loadingText: { color: desktopColors.textSecondary, fontSize: 15 },
+  tableCard: { overflow: 'hidden', borderRadius: radius.lg, borderWidth: 1, borderColor: desktopColors.border, backgroundColor: desktopColors.surface },
+  tableHeader: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md },
   tableHeading: {
     gap: 4,
   },
-  tableTitle: {
-    color: desktopColors.text,
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  tableSubtitle: {
-    color: desktopColors.textSecondary,
-    fontSize: 11,
-    fontFamily: desktopFont,
-  },
-  tableHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surfaceMuted,
-  },
-  headCell: {
-    color: desktopColors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  dateCell: {
-    width: 104,
-    flexShrink: 0,
-  },
-  descriptionCell: {
-    flexGrow: 2.2,
-    flexShrink: 1,
-    flexBasis: 0,
-    minWidth: 0,
-  },
+  tableTitle: { color: desktopColors.text, fontSize: 17, fontWeight: '600' },
+  tableSubtitle: { color: desktopColors.textSecondary, fontSize: 13 },
+  tableHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.sm + 2, borderTopWidth: 1, borderBottomWidth: 1, borderColor: desktopColors.border },
+  headCell: { color: desktopColors.textSecondary, fontSize: 13 },
+  dateCell: { width: 92, flexShrink: 0 },
+  descriptionCell: { flexGrow: 2.4, flexShrink: 1, flexBasis: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md },
   categoryCell: {
     flexGrow: 1.2,
     flexShrink: 1,
@@ -1377,10 +1139,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexBasis: 0,
     minWidth: 0,
-  },
-  typeCell: {
-    width: 126,
-    flexShrink: 0,
   },
   amountCell: {
     width: 142,
@@ -1396,85 +1154,16 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     width: 142,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: desktopColors.border,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.sm + 2, minHeight: 60, borderBottomWidth: 1, borderBottomColor: desktopColors.border },
   rowLast: {
     borderBottomWidth: 0,
   },
-  dateText: {
-    color: desktopColors.text,
-    fontSize: 12,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-    fontFamily: desktopFont,
-  },
-  timeText: {
-    marginTop: 2,
-    color: desktopColors.textMuted,
-    fontSize: 10,
-    fontVariant: ['tabular-nums'],
-    fontFamily: desktopFont,
-  },
-  descriptionLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  descriptionText: {
-    flexShrink: 1,
-    color: desktopColors.text,
-    fontSize: 13,
-    fontWeight: '600',
-    fontFamily: desktopFont,
-  },
-  recurringBadge: {
-    flexShrink: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: desktopColors.primarySoft,
-  },
-  recurringBadgeText: {
-    color: desktopColors.primary,
-    fontSize: 9,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  cellText: {
-    color: desktopColors.textSecondary,
-    fontSize: 12,
-    fontFamily: desktopFont,
-  },
-  typeBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  typeBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  amountText: {
-    fontSize: 13,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    fontFamily: desktopFont,
-  },
+  dateText: { color: desktopColors.text, fontSize: 15, fontVariant: ['tabular-nums'] },
+  timeText: { marginTop: 1, color: desktopColors.textSecondary, fontSize: 13, fontVariant: ['tabular-nums'] },
+  descriptionLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  descriptionText: { flexShrink: 1, color: desktopColors.text, fontSize: 15, fontWeight: '500' },
+  cellText: { color: desktopColors.textSecondary, fontSize: 15 },
+  amountText: { fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   actionsButton: {
     width: 30,
     height: 30,
@@ -1495,22 +1184,8 @@ const styles = StyleSheet.create({
   emptyIcon: {
     marginBottom: 10,
   },
-  emptyTitle: {
-    color: desktopColors.text,
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    fontFamily: desktopFont,
-  },
-  emptyText: {
-    maxWidth: 380,
-    marginTop: 8,
-    color: desktopColors.textSecondary,
-    fontSize: 12,
-    lineHeight: 19,
-    textAlign: 'center',
-    fontFamily: desktopFont,
-  },
+  emptyTitle: { color: desktopColors.text, fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  emptyText: { maxWidth: 380, marginTop: space.sm, color: desktopColors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center' },
   emptyButton: {
     marginTop: 18,
     flexDirection: 'row',
@@ -1524,12 +1199,7 @@ const styles = StyleSheet.create({
   emptyButtonPressed: {
     backgroundColor: desktopColors.primary,
   },
-  emptyButtonText: {
-    color: desktopColors.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
+  emptyButtonText: { color: desktopColors.primary, fontSize: 13, fontWeight: '600' },
   pagination: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1541,11 +1211,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: desktopColors.border,
   },
-  paginationInfo: {
-    color: desktopColors.textSecondary,
-    fontSize: 11,
-    fontFamily: desktopFont,
-  },
+  paginationInfo: { color: desktopColors.textSecondary, fontSize: 13 },
   paginationControls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1564,14 +1230,7 @@ const styles = StyleSheet.create({
   pageButtonDisabled: {
     opacity: 0.32,
   },
-  pageLabel: {
-    minWidth: 104,
-    textAlign: 'center',
-    color: desktopColors.text,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
+  pageLabel: { minWidth: 104, textAlign: 'center', color: desktopColors.text, fontSize: 13, fontWeight: '600' },
   overlay: {
     flex: 1,
   },
@@ -1601,12 +1260,7 @@ const styles = StyleSheet.create({
   selectOptionPressed: {
     backgroundColor: desktopColors.surfaceMuted,
   },
-  selectOptionText: {
-    flex: 1,
-    color: desktopColors.text,
-    fontSize: 12,
-    fontFamily: desktopFont,
-  },
+  selectOptionText: { flex: 1, color: desktopColors.text, fontSize: 15 },
   selectOptionTextSelected: {
     color: desktopColors.primary,
     fontWeight: '700',
@@ -1631,12 +1285,7 @@ const styles = StyleSheet.create({
   rowMenuItemPressed: {
     backgroundColor: desktopColors.surfaceMuted,
   },
-  rowMenuText: {
-    color: desktopColors.text,
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: desktopFont,
-  },
+  rowMenuText: { color: desktopColors.text, fontSize: 15 },
   rowMenuDangerText: {
     color: desktopColors.expense,
   },

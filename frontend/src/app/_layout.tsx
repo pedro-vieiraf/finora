@@ -4,7 +4,14 @@ import {
   Stack,
   ThemeProvider,
 } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
+import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular';
+import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium';
+import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold';
+import { InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans/700Bold';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ApiAccessGate } from '@/components/api-access-gate';
@@ -14,14 +21,60 @@ import { CreditCardsProvider } from '@/contexts/credit-cards-context';
 import { FeedbackProvider } from '@/contexts/feedback-context';
 import { PrivacyProvider } from '@/contexts/privacy-context';
 import { RecurrencesProvider } from '@/contexts/recurrences-context';
+import { AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
 import { TransactionsProvider } from '@/contexts/transactions-context';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
+import { registerWebFonts } from '@/utils/register-web-fonts';
 
 SplashScreen.preventAutoHideAsync();
+registerWebFonts();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    InstrumentSans_700Bold,
+  });
+
+  // A splash continua visível enquanto a fonte carrega. Se ela falhar, o app
+  // segue com a fonte do sistema.
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
+  return (
+    <AppThemeProvider>
+      <ThemedRoot />
+    </AppThemeProvider>
+  );
+}
+
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const { scheme, colors } = useAppTheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  return (
+    <ThemeProvider
+      value={{
+        ...base,
+        colors: {
+          ...base.colors,
+          primary: colors.primary,
+          background: colors.background,
+          card: colors.surface,
+          text: colors.text,
+          border: colors.border,
+        },
+      }}
+    >
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
+}
+
+function ThemedRoot() {
   const isDesktop = useIsDesktopLayout();
 
   const stack = (
@@ -32,9 +85,7 @@ export default function RootLayout() {
   );
 
   return (
-    <ThemeProvider
-      value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}
-    >
+    <NavigationTheme>
       <PrivacyProvider>
         <FeedbackProvider>
           <AnimatedSplashOverlay />
@@ -55,6 +106,6 @@ export default function RootLayout() {
           </ApiAccessGate>
         </FeedbackProvider>
       </PrivacyProvider>
-    </ThemeProvider>
+    </NavigationTheme>
   );
 }
