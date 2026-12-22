@@ -20,11 +20,12 @@ import { OpenFinanceCardItem } from '@/components/credit-cards/open-finance-card
 import { DesktopCreditCardFormModal } from '@/components/desktop/credit-cards/desktop-credit-card-form-modal';
 import { formatCurrency } from '@/components/desktop/desktop-format';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { useCreditCards } from '@/contexts/credit-cards-context';
@@ -126,6 +127,7 @@ type FormTarget =
   | { mode: 'edit'; card: CreditCard };
 
 export function DesktopCreditCards() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const router = useRouter();
   const { hidden } = usePrivacy();
   const { cards: connectedCards, loading: connectedLoading, error: connectedError } =
@@ -442,7 +444,7 @@ export function DesktopCreditCards() {
             actionsDisabled && styles.buttonDisabled,
           ]}
         >
-          <Icon name="add" size={16} color="#FFFFFF" />
+          <Icon name="add" size={16} color={desktopColors.onPrimary} />
           <Text style={styles.primaryButtonText}>Novo cartão</Text>
         </Pressable>
       </View>
@@ -769,6 +771,7 @@ function CreditCardCard({
   onOpenMenu: (event: GestureResponderEvent) => void;
   onOpenDetails: () => void;
 }) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const isActive = card.status === 'ACTIVE';
   const invoice = getHighlightedInvoice(invoices);
   const overdue = invoice ? isInvoiceOverdue(invoice) : false;
@@ -944,7 +947,7 @@ function CreditCardCard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -997,7 +1000,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.primaryStrong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,

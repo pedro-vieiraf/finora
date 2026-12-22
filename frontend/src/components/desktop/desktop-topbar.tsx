@@ -16,8 +16,9 @@ import {
 import { useRouter, type Href } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
@@ -112,6 +113,7 @@ const SETTINGS_MENU_ITEMS: SettingsMenuItem[] = [
 ];
 
 function SearchIcon() {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.searchIcon}>
       <View style={styles.searchCircle} />
@@ -121,6 +123,7 @@ function SearchIcon() {
 }
 
 function BellIcon() {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.bellIcon}>
       <View style={styles.bellBody} />
@@ -137,6 +140,7 @@ function SearchGroup({
   title: string;
   children: ReactNode;
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.searchGroup}>
       <Text style={styles.searchGroupTitle}>{title}</Text>
@@ -154,6 +158,7 @@ function SearchResultRow({
   meta?: string;
   onPress: () => void;
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -185,6 +190,7 @@ function SettingsMenuItemRow({
   item: SettingsMenuItem;
   onPress: () => void;
 }) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -217,6 +223,7 @@ function SettingsMenuItemRow({
 }
 
 export function DesktopTopbar() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const router = useRouter();
   const { hidden, toggle: togglePrivacy } = usePrivacy();
   const { accounts } = useAccounts();
@@ -674,7 +681,7 @@ export function DesktopTopbar() {
                             numberOfLines={1}
                           >
                             {recurrence.description?.trim() ||
-                              'Recorrência ativa'}
+                              'Fixo ativo'}
                           </Text>
                           <Text style={styles.notificationMeta}>
                             Próxima ocorrência:{' '}
@@ -700,7 +707,7 @@ export function DesktopTopbar() {
                     ]}
                   >
                     <Text style={styles.popoverFooterText}>
-                      Ver recorrências
+                      Ver fixos
                     </Text>
                   </Pressable>
                 </View>
@@ -726,7 +733,7 @@ export function DesktopTopbar() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   topbar: {
     height: desktopLayout.topbarHeight,
     flexDirection: 'row',

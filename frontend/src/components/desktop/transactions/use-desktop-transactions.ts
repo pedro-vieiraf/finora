@@ -6,7 +6,7 @@ import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
-import { getActiveAccounts } from '@/utils/financial-summary';
+import { getActiveAccounts, summarizeTransactions } from '@/utils/financial-summary';
 import {
   filterDesktopTransactions,
   mapDesktopTransaction,
@@ -32,7 +32,7 @@ export function useDesktopTransactions() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
-  const { billPaymentIds } = useCardSpending(transactions);
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -182,6 +182,15 @@ export function useDesktopTransactions() {
     [filters, mappedTransactions],
   );
 
+  const summary = useMemo(
+    () => summarizeTransactions(filterDesktopTransactions(
+      spendingTransactions.map((transaction) =>
+        mapDesktopTransaction(transaction, accountsById, categoriesById)),
+      filters,
+    )),
+    [accountsById, categoriesById, filters, spendingTransactions],
+  );
+
   const pagination = useMemo(
     () => paginateTransactions(filteredTransactions, page),
     [filteredTransactions, page],
@@ -218,6 +227,8 @@ export function useDesktopTransactions() {
     categories,
     mappedTransactions,
     filteredTransactions,
+    summary,
+    cardNotice,
     pagination,
     totalCount: mappedTransactions.length,
     isInitialLoading,

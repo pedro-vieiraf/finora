@@ -12,6 +12,8 @@ import {
   type FeedbackTone,
 } from '@/components/feedback/feedback-theme';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useAppTheme, useLegacyThemedStyles } from '@/contexts/theme-context';
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -42,7 +44,9 @@ export function ConfirmDialog({
   error,
   embedded = false,
 }: ConfirmDialogProps) {
-  const tonePalette = confirmTones[tone];
+  const { colors } = useAppTheme();
+  const { styles } = useLegacyThemedStyles(makeStyles);
+  const tonePalette = confirmTones(colors)[tone];
 
   function handleCancel() {
     if (!loading) {
@@ -106,7 +110,7 @@ export function ConfirmDialog({
           ]}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={colors.onPrimary} size="small" />
           ) : (
             <Text style={styles.confirmText}>{confirmLabel}</Text>
           )}
@@ -141,10 +145,10 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: LegacyColors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(16, 24, 20, 0.45)',
+    backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -155,7 +159,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(16, 24, 20, 0.45)',
+    backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -170,7 +174,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 22,
     padding: 24,
     shadowColor: '#000000',
@@ -192,13 +196,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   title: {
-    color: '#202923',
+    color: colors.text,
     fontSize: 19,
     fontWeight: '700',
     textAlign: 'center',
   },
   message: {
-    color: '#5E675F',
+    color: colors.textSecondary,
     fontSize: 13,
     lineHeight: 20,
     textAlign: 'center',
@@ -217,7 +221,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#E9ECE7',
+    borderColor: colors.border,
     borderRadius: 11,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -226,7 +230,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   cancelText: {
-    color: '#202923',
+    color: colors.text,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -240,7 +244,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   confirmText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
   },

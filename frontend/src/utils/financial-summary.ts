@@ -48,7 +48,7 @@ export function filterTransactionsByMonth(
  * Transferências não entram no resumo financeiro.
  */
 export function summarizeTransactions(
-  transactions: Transaction[],
+  transactions: readonly Pick<Transaction, 'amount' | 'currency' | 'type'>[],
 ): FinancialSummary {
   let incomeCents = 0;
   let expenseCents = 0;

@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
-import { mobileColors, mobileFont, mobileRadius, mobileTouchTarget } from '@/constants/mobile-theme';
+import { AppText } from '@/components/ui/app-text';
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useTransactions } from '@/contexts/transactions-context';
 import type { Account } from '@/services/accounts-api';
 import { reconcileBankTransfer, type Transaction } from '@/services/transactions-api';
 import { maskMoney } from '@/utils/privacy';
+import { layout, radius, space, type Palette } from '@/constants/design-tokens';
+import { useAppTheme } from '@/contexts/theme-context';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -25,6 +27,8 @@ export function ReconcileTransfer({ debit, accounts, onDone }: {
   accounts: Account[];
   onDone: () => void;
 }) {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { transactions, refreshTransactions } = useTransactions();
   const { showToast } = useFeedback();
   const { hidden } = usePrivacy();
@@ -65,8 +69,8 @@ export function ReconcileTransfer({ debit, accounts, onDone }: {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Transferência entre minhas contas</Text>
-      <Text style={styles.meta}>Selecione a entrada correspondente.</Text>
+      <AppText variant="bodyStrong">Transferência entre minhas contas?</AppText>
+      <AppText variant="label" tone="secondary">Escolha a entrada correspondente.</AppText>
       {candidates.map((credit) => (
         <Pressable
           key={credit.id}
@@ -75,12 +79,12 @@ export function ReconcileTransfer({ debit, accounts, onDone }: {
           style={({ pressed }) => [styles.option, pressed && styles.pressed]}
         >
           <View style={styles.details}>
-            <Text style={styles.title}>{accountName(credit.accountId)}</Text>
-            <Text style={styles.meta}>
+            <AppText variant="bodyMedium" numberOfLines={1}>{accountName(credit.accountId)}</AppText>
+            <AppText variant="label" tone="secondary" numberOfLines={1}>
               {credit.customDescription || credit.description || 'Entrada'} · {dateFormatter.format(new Date(credit.timestamp))}
-            </Text>
+            </AppText>
           </View>
-          <Text style={styles.amount}>{amount}</Text>
+          <AppText variant="bodyMedium" numeric>{amount}</AppText>
         </Pressable>
       ))}
       {selected ? (
@@ -100,18 +104,26 @@ export function ReconcileTransfer({ debit, accounts, onDone }: {
   );
 }
 
-const styles = StyleSheet.create({
-  panel: {
-    padding: 12, gap: 8, borderWidth: 1, borderColor: mobileColors.border,
-    borderRadius: mobileRadius.medium, backgroundColor: mobileColors.surface,
-  },
-  title: { color: mobileColors.text, fontFamily: mobileFont, fontWeight: '700' },
-  meta: { color: mobileColors.textSecondary, fontFamily: mobileFont, fontSize: 12 },
-  option: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: mobileTouchTarget,
-    padding: 10, borderRadius: mobileRadius.small, backgroundColor: mobileColors.surfaceMuted,
-  },
-  details: { flex: 1, minWidth: 0, gap: 4 },
-  amount: { color: mobileColors.text, fontFamily: mobileFont, fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.75 },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    panel: {
+      marginBottom: space.lg,
+      padding: space.md,
+      gap: space.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+    },
+    option: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      minHeight: layout.touchTarget,
+      padding: space.md,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surfaceMuted,
+    },
+    details: { flex: 1, minWidth: 0, gap: 2 },
+    pressed: { opacity: 0.75 },
+  });
+}

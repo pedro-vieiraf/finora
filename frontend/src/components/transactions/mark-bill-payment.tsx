@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { mobileColors, mobileFont, mobileRadius, mobileTouchTarget } from '@/constants/mobile-theme';
+import { AppText } from '@/components/ui/app-text';
+import { SecondaryButton } from '@/components/ui/finance';
+import { radius, space } from '@/constants/design-tokens';
 import { useFeedback } from '@/contexts/feedback-context';
+import { useAppTheme } from '@/contexts/theme-context';
 import { useTransactions } from '@/contexts/transactions-context';
 import { createCategory, getCategories } from '@/services/categories-api';
 import type { Transaction } from '@/services/transactions-api';
@@ -10,6 +13,7 @@ import { BILL_PAYMENT_LABEL, isBillPaymentCategory } from '@/utils/card-spending
 
 export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone: () => void }) {
   const { updateImportedTransactionDetails } = useTransactions();
+  const { colors } = useAppTheme();
   const { showToast } = useFeedback();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -35,22 +39,21 @@ export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone:
   }
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.meta}>
-        O pagamento da fatura não entra nas despesas, porque as compras no cartão já entram.
-        Para voltar a contar este lançamento, escolha outra categoria.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: saving }}
+    <View style={[styles.panel, { borderColor: colors.border }]}>
+      <AppText variant="bodyStrong">É o pagamento de uma fatura?</AppText>
+      <AppText variant="label" tone="secondary">
+        Ele não entra nas despesas, porque as compras no cartão já entram. Para voltar a contar este
+        lançamento, escolha outra categoria.
+      </AppText>
+      <SecondaryButton
+        label={saving ? 'Salvando' : 'Marcar como pagamento de fatura'}
         disabled={saving}
         onPress={() => void mark()}
-        style={({ pressed }) => [styles.button, (pressed || saving) && styles.pressed]}
-      >
-        <Text style={styles.label}>{saving ? 'Salvando...' : 'Marcar como pagamento de fatura'}</Text>
-      </Pressable>
+      />
       {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>Não foi possível marcar agora. Tente novamente.</Text>
+        <AppText accessibilityRole="alert" variant="label" tone="expense">
+          Não foi possível marcar agora. Tente novamente.
+        </AppText>
       ) : null}
     </View>
   );
@@ -58,15 +61,7 @@ export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone:
 
 const styles = StyleSheet.create({
   panel: {
-    padding: 12, gap: 8, borderWidth: 1, borderColor: mobileColors.border,
-    borderRadius: mobileRadius.medium, backgroundColor: mobileColors.surface,
+    alignItems: 'flex-start', gap: space.sm, marginBottom: space.lg, padding: space.md,
+    borderWidth: 1, borderRadius: radius.md,
   },
-  meta: { color: mobileColors.textSecondary, fontFamily: mobileFont, fontSize: 12 },
-  button: {
-    alignItems: 'center', justifyContent: 'center', minHeight: mobileTouchTarget,
-    borderRadius: mobileRadius.small, backgroundColor: mobileColors.primarySoft,
-  },
-  label: { color: mobileColors.primary, fontFamily: mobileFont, fontWeight: '700' },
-  error: { color: mobileColors.expense, fontFamily: mobileFont, fontSize: 12 },
-  pressed: { opacity: 0.75 },
 });

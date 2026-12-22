@@ -25,7 +25,6 @@ import {
   formatMonthLabel,
 } from '@/components/desktop/desktop-format';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
@@ -34,6 +33,8 @@ import {
   mapDesktopTransaction,
   type DesktopTransaction,
 } from '@/components/desktop/transactions/desktop-transactions-data';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { TransactionFormModal } from '@/components/transactions/transaction-form-modal';
@@ -141,7 +142,7 @@ type RowTone = {
   icon: IconKey;
 };
 
-const TONES: Record<DesktopTransaction['type'], RowTone> = {
+const makeTones = (desktopColors: LegacyColors): Record<DesktopTransaction['type'], RowTone> => ({
   INCOME: {
     color: desktopColors.income,
     background: desktopColors.incomeSoft,
@@ -157,7 +158,7 @@ const TONES: Record<DesktopTransaction['type'], RowTone> = {
     background: desktopColors.transferSoft,
     icon: 'transfer',
   },
-};
+});
 
 type TransferDirection = 'in' | 'out';
 
@@ -236,6 +237,8 @@ function getCounterpartLabel(
 }
 
 export function DesktopAccountDetails() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
+  const tones = useMemo(() => makeTones(desktopColors), [desktopColors]);
   const router = useRouter();
   const { hidden } = usePrivacy();
   const params = useLocalSearchParams<{ id: string | string[] }>();
@@ -720,7 +723,7 @@ export function DesktopAccountDetails() {
                 pressed && styles.primaryButtonPressed,
               ]}
             >
-              <Icon name="reactivate" size={15} color="#FFFFFF" />
+              <Icon name="reactivate" size={15} color={desktopColors.onPrimary} />
               <Text style={styles.primaryButtonText}>Reativar</Text>
             </Pressable>
           )}
@@ -986,7 +989,7 @@ export function DesktopAccountDetails() {
         ) : (
           filteredTransactions.map((item, index) => {
             const direction = getDirection(item, account.id);
-            const tone = TONES[item.type];
+            const tone = tones[item.type];
             const counterpart = getCounterpartLabel(
               item,
               account.id,
@@ -1224,7 +1227,7 @@ export function DesktopAccountDetails() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -1378,7 +1381,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.warningSoft,
   },
   warningButtonPressed: {
-    backgroundColor: '#F1E4CB',
+    opacity: 0.8,
   },
   warningButtonText: {
     color: desktopColors.warning,
@@ -1399,7 +1402,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.primaryStrong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,
