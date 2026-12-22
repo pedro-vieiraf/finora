@@ -166,6 +166,14 @@ public final class TransactionProcessor {
     validateAccount(account);
     ensureAccountMatchesTransaction(transaction, account);
 
+    Money oldAmount = transaction.getAmount();
+
+    // Edit forms resend the current amount; an unchanged amount is a no-op,
+    // so other fields of a transfer can still be edited.
+    if (oldAmount.equals(newAmount)) {
+      return;
+    }
+
     if (!account.isActive() && !account.isDeleted()) {
       throw new AccountInactiveException("Account is inactive");
     }
@@ -174,12 +182,6 @@ public final class TransactionProcessor {
       throw new IllegalArgumentException(
           "Transfer amount changes require both accounts"
       );
-    }
-
-    Money oldAmount = transaction.getAmount();
-
-    if (oldAmount.equals(newAmount)) {
-      return;
     }
 
     ensureSameCurrency(newAmount, oldAmount);

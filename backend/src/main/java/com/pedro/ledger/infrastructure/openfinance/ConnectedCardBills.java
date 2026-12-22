@@ -76,7 +76,8 @@ public class ConnectedCardBills {
               ? card.balance() : null;
           YearMonth nextCycle = nextDueDate == null ? firstUnissuedMonth(bills, today) : YearMonth.from(nextDueDate);
           cards.add(new Card(card.id(), bank.selection().name(), openBalance,
-              card.currencyCode(), nextDueDate, nextCycle.toString(), bills, activity.forecasts(), activity.purchases()));
+              card.currencyCode(), nextDueDate, nextCycle.toString(), bills, activity.forecasts(), activity.purchases(),
+              activity.expenses()));
         }
       }
     }
@@ -158,7 +159,8 @@ public class ConnectedCardBills {
               metadata == null ? null : metadata.totalInstallments(),
               isSubscriptionCharge(transaction, card.currencyCode(), today));
         }).toList();
-    return new CardActivity(issued, forecasts, confirmedCharges, purchases);
+    return new CardActivity(issued, forecasts, confirmedCharges, purchases,
+        ConnectedCardExpenses.from(transactions.values(), card.currencyCode(), today));
   }
 
   private static boolean isSubscriptionCharge(PluggyClient.Transaction transaction, String cardCurrency,
@@ -170,12 +172,15 @@ public class ConnectedCardBills {
         && (metadata == null || metadata.totalInstallments() == null || metadata.totalInstallments() <= 1);
   }
 
-  private static boolean isPurchase(PluggyClient.Transaction transaction, LocalDate today) {
-    return ("POSTED".equals(transaction.status()) || "PENDING".equals(transaction.status()))
-        && "DEBIT".equals(transaction.type())
-        && transaction.date() != null && !transaction.date().atOffset(ZoneOffset.UTC).toLocalDate().isAfter(today)
-        && transaction.amount() != null && transaction.amount().signum() != 0
+  static boolean isPurchase(PluggyClient.Transaction transaction, LocalDate today) {
+    return "DEBIT".equals(transaction.type()) && isEffective(transaction, today)
         && !"PAGAMENTO_FATURA".equals(transaction.operationType());
+  }
+
+  static boolean isEffective(PluggyClient.Transaction transaction, LocalDate today) {
+    return ("POSTED".equals(transaction.status()) || "PENDING".equals(transaction.status()))
+        && transaction.date() != null && !transaction.date().atOffset(ZoneOffset.UTC).toLocalDate().isAfter(today)
+        && transaction.amount() != null && transaction.amount().signum() != 0;
   }
 
   private static YearMonth firstUnissuedMonth(List<Bill> bills, LocalDate today) {
@@ -188,17 +193,18 @@ public class ConnectedCardBills {
   }
 
   private record CardActivity(List<Bill> bills, List<Forecast> forecasts, List<Entry> confirmedCharges,
-      List<Entry> purchases) {}
+      List<Entry> purchases, List<ConnectedCardExpenses.Expense> expenses) {}
 
   public record Forecast(String month, BigDecimal total, String currency, boolean estimated, List<Entry> entries) {}
 
-  private static LocalDate bankDate(String value) {
+  static LocalDate bankDate(String value) {
     return value == null ? null : LocalDate.parse(value.substring(0, 10));
   }
 
   public record Card(
       UUID id, String bankName, BigDecimal openBalance, String currency,
-      LocalDate nextDueDate, String nextCycle, List<Bill> bills, List<Forecast> forecasts, List<Entry> purchases
+      LocalDate nextDueDate, String nextCycle, List<Bill> bills, List<Forecast> forecasts, List<Entry> purchases,
+      List<ConnectedCardExpenses.Expense> expenses
   ) {}
 
   public record Bill(

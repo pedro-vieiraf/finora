@@ -451,8 +451,8 @@ export function DesktopRecurrences() {
       value: String(summary.activeCount),
       hint:
         summary.totalCount === 1
-          ? '1 assinatura cadastrada'
-          : `${summary.totalCount} assinaturas cadastradas`,
+          ? '1 fixo cadastrado'
+          : `${summary.totalCount} fixos cadastrados`,
       icon: 'recurrence' as const,
     },
     {
@@ -474,7 +474,7 @@ export function DesktopRecurrences() {
         variant: 'warning',
         title: 'Nenhuma conta ativa',
         message:
-          'Crie ou reative uma conta antes de cadastrar uma assinatura.',
+          'Crie ou reative uma conta antes de cadastrar um fixo.',
       });
       return;
     }
@@ -550,7 +550,7 @@ export function DesktopRecurrences() {
 
         showToast({
           variant: 'success',
-          title: 'Assinatura cancelada',
+          title: 'Fixo cancelado',
           message: 'Nenhuma nova ocorrência será gerada.',
         });
       } else {
@@ -558,7 +558,7 @@ export function DesktopRecurrences() {
 
         showToast({
           variant: 'success',
-          title: 'Assinatura excluída',
+          title: 'Fixo excluído',
           message: 'As transações já geradas foram preservadas.',
         });
       }
@@ -588,13 +588,13 @@ export function DesktopRecurrences() {
 
       showToast({
         variant: 'success',
-        title: 'Assinatura reativada',
+        title: 'Fixo reativado',
         message: 'As próximas ocorrências voltarão a ser geradas.',
       });
     } catch (cause) {
       showToast({
         variant: 'error',
-        title: 'Não foi possível reativar a assinatura',
+        title: 'Não foi possível reativar o fixo',
         message:
           cause instanceof Error
             ? cause.message
@@ -611,8 +611,8 @@ export function DesktopRecurrences() {
   }
 
   const emptyTitle = hasActiveFilters
-    ? 'Nenhuma assinatura encontrada'
-    : 'Nenhuma assinatura cadastrada';
+    ? 'Nenhum fixo encontrado'
+    : 'Nenhum fixo cadastrado';
 
   return (
     <ScrollView
@@ -631,7 +631,7 @@ export function DesktopRecurrences() {
         <View style={styles.headerActions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Atualizar assinaturas"
+            accessibilityLabel="Atualizar fixos"
             disabled={refreshing}
             onPress={() => void loadScreenData()}
             style={({ pressed }) => [
@@ -655,7 +655,7 @@ export function DesktopRecurrences() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Nova assinatura"
+            accessibilityLabel="Novo fixo"
             disabled={actionsDisabled}
             onPress={openCreateForm}
             style={({ pressed }) => [
@@ -665,7 +665,7 @@ export function DesktopRecurrences() {
             ]}
           >
             <Icon name="add" size={16} color={desktopColors.onPrimary} />
-            <Text style={styles.primaryButtonText}>Nova assinatura</Text>
+            <Text style={styles.primaryButtonText}>Novo fixo</Text>
           </Pressable>
         </View>
       </View>
@@ -705,7 +705,7 @@ export function DesktopRecurrences() {
             placeholder="Buscar por descrição ou conta"
             placeholderTextColor={desktopColors.textMuted}
             style={styles.searchInput}
-            accessibilityLabel="Buscar assinaturas por descrição ou conta"
+            accessibilityLabel="Buscar fixos por descrição ou conta"
             returnKeyType="search"
           />
           {query.length > 0 ? (
@@ -758,8 +758,8 @@ export function DesktopRecurrences() {
           <Text style={styles.filterHint}>
             {filteredRecurrences.length}{' '}
             {filteredRecurrences.length === 1
-              ? 'assinatura exibida'
-              : 'assinaturas exibidas'}
+              ? 'fixo exibido'
+              : 'fixos exibidos'}
           </Text>
 
           {hasActiveFilters ? (
@@ -781,7 +781,7 @@ export function DesktopRecurrences() {
       {error && recurrences.length > 0 ? (
         <InlineFeedback
           variant="error"
-          title="Não foi possível atualizar as assinaturas"
+          title="Não foi possível atualizar os fixos"
           message={error}
         />
       ) : null}
@@ -789,7 +789,7 @@ export function DesktopRecurrences() {
       {isInitialLoading ? (
         <View style={styles.loadingCard}>
           <ActivityIndicator size="large" color={desktopColors.primary} />
-          <Text style={styles.loadingText}>Carregando assinaturas...</Text>
+          <Text style={styles.loadingText}>Carregando fixos...</Text>
         </View>
       ) : error && recurrences.length === 0 ? (
         <View style={styles.stateCard}>
@@ -801,7 +801,7 @@ export function DesktopRecurrences() {
             />
           </View>
           <Text style={styles.stateTitle}>
-            Não foi possível carregar as assinaturas
+            Não foi possível carregar os fixos
           </Text>
           <Text style={styles.stateText}>{error}</Text>
 
@@ -826,8 +826,8 @@ export function DesktopRecurrences() {
                   ? `${filteredRecurrences.length} de ${summary.totalCount} após os filtros`
                   : `${summary.totalCount} ${
                       summary.totalCount === 1
-                        ? 'assinatura cadastrada'
-                        : 'assinaturas cadastradas'
+                        ? 'fixo cadastrado'
+                        : 'fixos cadastrados'
                     }`}
               </Text>
             </View>
@@ -867,7 +867,7 @@ export function DesktopRecurrences() {
                 ]}
               >
                 <Icon name="add" size={14} color={desktopColors.primary} />
-                <Text style={styles.emptyButtonText}>Nova assinatura</Text>
+                <Text style={styles.emptyButtonText}>Novo fixo</Text>
               </Pressable>
             </View>
           ) : filteredRecurrences.length === 0 ? (
@@ -882,7 +882,7 @@ export function DesktopRecurrences() {
               <Text style={styles.emptyTitle}>{emptyTitle}</Text>
               <Text style={styles.emptyText}>
                 Ajuste a busca ou o filtro de situação para visualizar as
-                assinaturas.
+                fixos.
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -944,7 +944,7 @@ export function DesktopRecurrences() {
       )}
 
       <Text style={styles.disclaimer}>
-        Cancelar ou excluir uma assinatura preserva os lançamentos anteriores.
+        Cancelar ou excluir um fixo preserva os lançamentos anteriores.
       </Text>
 
       <Modal
@@ -1060,16 +1060,16 @@ export function DesktopRecurrences() {
         visible={confirmTarget !== null}
         title={
           confirmTarget?.action === 'delete'
-            ? 'Excluir assinatura?'
-            : 'Cancelar assinatura?'
+            ? 'Excluir fixo?'
+            : 'Cancelar fixo?'
         }
         message={
           confirmTarget?.action === 'delete'
-            ? 'A assinatura será removida permanentemente. As transações já geradas serão preservadas no histórico.'
-            : 'Nenhuma nova ocorrência será gerada. As transações já geradas serão preservadas e a assinatura poderá ser reativada depois.'
+            ? 'O fixo será removido permanentemente. As transações já geradas serão preservadas no histórico.'
+            : 'Nenhuma nova ocorrência será gerada. As transações já geradas serão preservadas e o fixo poderá ser reativado depois.'
         }
         confirmLabel={
-          confirmTarget?.action === 'delete' ? 'Excluir' : 'Cancelar assinatura'
+          confirmTarget?.action === 'delete' ? 'Excluir' : 'Cancelar fixo'
         }
         cancelLabel="Voltar"
         tone={confirmTarget?.action === 'delete' ? 'danger' : 'primary'}

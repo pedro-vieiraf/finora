@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,6 +35,7 @@ function errorMessage(cause: unknown, fallback: string) {
 
 /** Categorias no celular: busca e listas separadas pelo tipo das transações que as usam. */
 export function CategoriesMobileView() {
+  const router = useRouter();
   const { showToast } = useFeedback();
   const { colors } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -253,6 +254,13 @@ export function CategoriesMobileView() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
       >
+        <View style={styles.top}>
+          <IconButton
+            name={ICONS.previous}
+            label="Voltar"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
+        </View>
         <AppText variant="title" accessibilityRole="header">Categorias</AppText>
         <AppText tone="secondary" numeric style={styles.summary}>
           {categories.length} {categories.length === 1 ? 'categoria' : 'categorias'}
@@ -334,6 +342,7 @@ function makeStyles(colors: Palette) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: layout.mobilePadding, paddingBottom: 120 },
+    top: { flexDirection: 'row', marginLeft: -space.sm, marginBottom: space.sm },
     summary: { marginTop: space.xs },
     search: { marginTop: space.xl, marginBottom: space.xxl },
     row: { flexDirection: 'row', alignItems: 'center', paddingRight: space.sm },

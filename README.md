@@ -2,13 +2,13 @@
 
 Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, and an Expo client for mobile and web. It combines manual accounts, recurring transactions, and credit card invoices with optional Open Finance sync through Pluggy.
 
-**Latest release · [v2.1.0](https://github.com/pedro-vieiraf/finora/tree/v2.1.0)**
+**Latest release · [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0)**
 
 ## Backend engineering highlights
 
 - **Duplicate-safe bank imports.** The sync tracks provider transaction IDs to avoid reimporting the same transaction. The provider’s balance remains authoritative for connected accounts.
 - **Transfers are not expenses.** An internal transfer moves money between the user’s accounts without inflating spending totals.
-- **Credit card spending and cash flow stay separate.** A manual card purchase counts as spending; the linked account balance changes when the invoice is paid.
+- **Credit card spending and cash flow stay separate.** A connected card purchase counts as spending, and paying the bill only settles the debt, so it is not counted twice.
 
 ## Features
 
@@ -27,7 +27,9 @@ Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, a
 - Pending bank debits appear in the statement and expense totals. Confirmation replaces the pending entry using the same provider identifier; the bank-reported balance remains authoritative.
 - You can track a confirmed bank or card charge as a subscription to estimate the next monthly charge without generating a duplicate transaction.
 - Imported transactions preserve their original financial data. You can add a local category and custom description. A third-party Pix transfer is an expense when it represents an outgoing payment, while a reconciled transfer between your own accounts is internal.
-- Credit card purchases count as spending. For a manual credit card, the account balance changes when you register the invoice payment.
+- Connected card purchases count as spending, refunds are subtracted, and each installment counts in its own month. The dashboard groups them as card purchases, because they have no local category.
+- The bank debit that pays a card bill stays in the statement but is excluded from spending. Finora recognizes it when the amount, date, and description point to a single debit. Otherwise, open the transaction and mark it as a bill payment. This assigns the `Pagamento de fatura` category; choosing another category counts it as spending again.
+- For a manual credit card, the account balance changes when you register the invoice payment. Manual card purchases appear on the card screens and are not yet included in the dashboard and transaction totals.
 - Connected cards show bill data and upcoming installments when the provider supplies them. The dashboard labels estimates derived from known installments and identifies the items behind each forecast. Future recurring charges appear as the provider reports them.
 - Automatic Banrisul CDB applications and redemptions remain visible in the statement and are excluded from operating totals. The imported records and the bank-reported balance are preserved.
 
@@ -48,7 +50,7 @@ docker compose up -d --build
 curl http://localhost:8080/accounts
 ```
 
-The API listens on port 8080. PostgreSQL stores its data in a named Docker volume. Use `docker compose down` to stop the stack while preserving that volume.
+The API listens on port 8080. Both the API and PostgreSQL are published only on `127.0.0.1`, because the local profile does not require an API token. PostgreSQL stores its data in a named Docker volume. Use `docker compose down` to stop the stack while preserving that volume.
 
 For an existing installation, keep using its current Compose project name. The checkout directory normally determines that name, so changing the folder can cause Compose to select a different database volume. The GitHub rename only requires updating the remote URL.
 
@@ -60,7 +62,7 @@ Create `frontend/.env` for your own checkout:
 EXPO_PUBLIC_API_URL=http://localhost:8080
 ```
 
-For a physical phone, use the computer's reachable LAN address in place of `localhost`. On the standard Android emulator, the host address is usually `10.0.2.2`. You can set `EXPO_PUBLIC_API_URL_ANDROID` to override the URL on Android while keeping the web URL for the browser.
+For a physical phone, start Compose with `FINORA_API_BIND` set to the computer address the phone can reach, preferably a private network such as Tailscale (for example, `FINORA_API_BIND=100.x.y.z docker compose up -d`), and use that address in place of `localhost`. Anyone who can reach that address can read and change your data. On the standard Android emulator, the host address is usually `10.0.2.2`. You can set `EXPO_PUBLIC_API_URL_ANDROID` to override the URL on Android while keeping the web URL for the browser.
 
 ```bash
 cd frontend
@@ -181,6 +183,8 @@ The automated checks cover financial rules, balance concurrency, REST and persis
 
 ## Releases and license
 
+- [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0) redesigns every screen with light and dark themes, renames subscriptions to Fixos, and shows the hide-values button at the top of the main screens.
+- [v2.3.0](https://github.com/pedro-vieiraf/finora/tree/v2.3.0) counts connected card purchases as expenses, keeps bill payments out of spending, and moves cards to the mobile tab bar.
 - [v2.1.0](https://github.com/pedro-vieiraf/finora/tree/v2.1.0) adds authenticated hosting with Neon and Render, direct Android APK installation, and an itemized monthly invoice chart.
 - [v2.0.0](https://github.com/pedro-vieiraf/finora/tree/v2.0.0) introduced Open Finance via Pluggy, including bank imports, synchronization, and connected card forecasts.
 

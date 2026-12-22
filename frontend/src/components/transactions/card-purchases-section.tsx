@@ -35,7 +35,7 @@ function purchaseDetail({ entry, card }: Purchase) {
 
 /**
  * Compras dos cartões conectados no período filtrado. Ficam separadas das
- * movimentações das contas porque entram na fatura, não no resultado do mês.
+ * movimentações das contas porque não mexem no saldo, só na fatura.
  */
 export function CardPurchasesSection({
   matches,
@@ -99,7 +99,7 @@ export function CardPurchasesSection({
         })}
       </ListSurface>
       <AppText variant="label" tone="secondary" style={{ marginTop: space.sm }}>
-        Entram na fatura do cartão e não contam no resultado acima.
+        Contam como despesa no mês de cada parcela. O pagamento da fatura não conta de novo.
       </AppText>
     </Section>
   );

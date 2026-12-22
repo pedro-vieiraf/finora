@@ -503,4 +503,44 @@ class RecurrenceTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("Recurrence is inactive");
   }
+
+  @Test
+  void shouldSkipOccurrencesBeforeDateWithoutPassingIt() {
+    Recurrence recurrence = Recurrence.create(
+        AMOUNT,
+        TransactionType.EXPENSE,
+        "Netflix",
+        ACCOUNT_ID,
+        CATEGORY_ID,
+        RecurrenceFrequency.MONTHLY,
+        LocalDate.of(2026, 1, 10)
+    );
+
+    assertThat(recurrence.skipOccurrencesBefore(LocalDate.of(2026, 4, 10)))
+        .isTrue();
+    assertThat(recurrence.getNextOccurrence())
+        .isEqualTo(LocalDate.of(2026, 4, 10));
+
+    assertThat(recurrence.skipOccurrencesBefore(LocalDate.of(2026, 4, 10)))
+        .isFalse();
+  }
+
+  @Test
+  void shouldNotSkipOccurrencesOfInactiveRecurrence() {
+    Recurrence recurrence = Recurrence.create(
+        AMOUNT,
+        TransactionType.EXPENSE,
+        "Netflix",
+        ACCOUNT_ID,
+        CATEGORY_ID,
+        RecurrenceFrequency.MONTHLY,
+        LocalDate.of(2026, 1, 10)
+    );
+    recurrence.deactivate();
+
+    assertThat(recurrence.skipOccurrencesBefore(LocalDate.of(2026, 4, 10)))
+        .isFalse();
+    assertThat(recurrence.getNextOccurrence())
+        .isEqualTo(LocalDate.of(2026, 1, 10));
+  }
 }

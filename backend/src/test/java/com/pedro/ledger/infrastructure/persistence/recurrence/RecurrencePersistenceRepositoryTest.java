@@ -160,6 +160,19 @@ class RecurrencePersistenceRepositoryTest {
   }
 
   @Test
+  void shouldNotFindDueRecurrencesOfInactiveAccounts() {
+    recurrenceRepository.save(recurrence(
+        TransactionType.EXPENSE,
+        LocalDate.of(2026, 5, 10)
+    ));
+    account.deactivate();
+    accountRepository.save(account);
+
+    assertThat(recurrenceRepository.findDueIds(LocalDate.of(2026, 5, 31)))
+        .isEmpty();
+  }
+
+  @Test
   void shouldRejectDuplicateOccurrenceTransaction() {
     Recurrence recurrence = recurrence(
         TransactionType.EXPENSE,

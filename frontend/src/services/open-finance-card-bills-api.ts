@@ -19,6 +19,14 @@ export type OpenFinanceBillEntry = {
   subscriptionEligible?: boolean;
 };
 
+export type OpenFinanceCardExpense = {
+  id: string;
+  date: string;
+  description: string | null;
+  amount: number;
+  currency: string | null;
+};
+
 export type OpenFinanceBill = {
   id: string;
   dueDate: string;
@@ -47,6 +55,8 @@ export type OpenFinanceCard = {
   bills: OpenFinanceBill[];
   forecasts?: OpenFinanceCardForecast[];
   purchases?: OpenFinanceBillEntry[];
+  /** Gastos por mês: compras positivas e estornos negativos. */
+  expenses?: OpenFinanceCardExpense[];
 };
 
 export function getOpenFinanceCardBills(): Promise<OpenFinanceCard[]> {

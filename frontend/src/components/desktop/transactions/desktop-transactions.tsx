@@ -469,6 +469,8 @@ export function DesktopTransactions() {
     activeAccounts,
     categories,
     filteredTransactions,
+    summary,
+    cardNotice,
     pagination,
     totalCount,
     isInitialLoading,
@@ -497,19 +499,10 @@ export function DesktopTransactions() {
   const purchasePeriod = getPeriodBounds(period, new Date(), customStart, customEnd);
   const { hidden } = usePrivacy();
   const show = (value: string) => maskMoney(value, hidden);
-  const periodSummary = useMemo(
-    () =>
-      filteredTransactions.reduce(
-        (totals, transaction) => {
-          if (transaction.currency !== 'BRL') return totals;
-          if (transaction.type === 'INCOME') totals.income += transaction.amount;
-          else if (transaction.type === 'EXPENSE') totals.expense += transaction.amount;
-          else totals.transfer += transaction.amount;
-          return totals;
-        },
-        { income: 0, expense: 0, transfer: 0 },
-      ),
-    [filteredTransactions],
+  const transferTotal = filteredTransactions.reduce(
+    (total, transaction) =>
+      transaction.type === 'TRANSFER' && transaction.currency === 'BRL' ? total + transaction.amount : total,
+    0,
   );
 
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -655,18 +648,18 @@ export function DesktopTransactions() {
           large
           framed={false}
           figures={[
-            { label: 'Entrou', value: show(money(periodSummary.income)), tone: 'income' },
-            { label: 'Saiu', value: show(money(periodSummary.expense)), tone: 'expense' },
+            { label: 'Entrou', value: show(money(summary.income)), tone: 'income' },
+            { label: 'Saiu', value: show(money(summary.expense)), tone: 'expense' },
             {
               label: 'Sobrou',
-              value: show(`${periodSummary.income - periodSummary.expense < 0 ? '− ' : ''}${money(periodSummary.income - periodSummary.expense)}`),
-              tone: periodSummary.income - periodSummary.expense < 0 ? 'expense' : 'default',
+              value: show(`${summary.result < 0 ? '− ' : ''}${money(summary.result)}`),
+              tone: summary.result < 0 ? 'expense' : 'default',
             },
           ]}
         />
         <AppText variant="label" tone="secondary" style={styles.bandNote}>
-          Soma das transações filtradas. Transferências entre contas ficam fora do resultado
-          {periodSummary.transfer > 0 ? ` (${show(money(periodSummary.transfer))} no período)` : ''}.
+          {cardNotice ? `${cardNotice} ` : ''}Soma das transações filtradas, com as compras no cartão e sem o pagamento da fatura. Transferências entre contas ficam fora do resultado
+          {transferTotal > 0 ? ` (${show(money(transferTotal))} no período)` : ''}.
         </AppText>
       </View>
 

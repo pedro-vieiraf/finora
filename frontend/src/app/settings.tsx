@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,6 +7,7 @@ import { AppText } from '@/components/ui/app-text';
 import { layout, radius, space, type Palette } from '@/constants/design-tokens';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
+import { ICONS } from '@/components/ui/finance';
 import type { ThemePreference } from '@/utils/theme-preference';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -13,6 +15,11 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
 ];
+
+const LINKS = [
+  { label: 'Categorias', href: '/categories' },
+  { label: 'Sobre o Finora', href: '/about' },
+] as const;
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -65,6 +72,20 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        <View style={styles.group}>
+          {LINKS.map((link, index) => (
+            <Pressable
+              key={link.href}
+              accessibilityRole="link"
+              onPress={() => router.push(link.href)}
+              style={({ pressed }) => [styles.linkRow, index > 0 && styles.linkDivider, pressed && { opacity: 0.7 }]}
+            >
+              <AppText variant="bodyMedium">{link.label}</AppText>
+              <SymbolView name={ICONS.next} size={18} tintColor={colors.textSecondary} />
+            </Pressable>
+          ))}
+        </View>
+
         <Pressable
           accessibilityRole="button"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
@@ -84,6 +105,8 @@ function makeStyles(colors: Palette) {
     group: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: space.lg, gap: space.md },
     setting: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
     divider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg, marginTop: space.sm },
+    linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: layout.touchTarget },
+    linkDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
     copy: { flex: 1, gap: 2 },
     segmented: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: 3 },
     segment: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },

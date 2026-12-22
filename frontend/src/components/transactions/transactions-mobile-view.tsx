@@ -25,10 +25,12 @@ import { fontFamilies, layout, radius, space, typography, type Palette } from '@
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getAccounts, type Account } from '@/services/accounts-api';
 import { getCategories, type Category } from '@/services/categories-api';
 import type { TransactionType } from '@/services/transactions-api';
+import { filterTransactionsByMonth, summarizeTransactions } from '@/utils/financial-summary';
 import { maskMoney } from '@/utils/privacy';
 import { describeTransaction } from '@/utils/transaction-display';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
@@ -65,6 +67,8 @@ export function TransactionsMobileView() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -121,26 +125,22 @@ export function TransactionsMobileView() {
       .map((transaction) => ({
         transaction,
         date: localDateKey(transaction.timestamp),
-        ...describeTransaction(transaction, accountNames, categoryNames),
+        ...describeTransaction(transaction, accountNames, categoryNames, billPaymentIds.has(transaction.id)),
       }))
       .filter((row) => row.date.startsWith(monthKey));
-  }, [accounts, categories, monthKey, transactions]);
+  }, [accounts, billPaymentIds, categories, monthKey, transactions]);
 
   const summary = useMemo(
     () =>
-      rows.reduce(
-        (totals, { transaction }) => {
-          if (transaction.currency !== 'BRL') return totals;
-          if (transaction.type === 'INCOME') totals.income += transaction.amount;
-          else if (transaction.type === 'EXPENSE') totals.expense += transaction.amount;
-          else totals.transfer += transaction.amount;
-          return totals;
-        },
-        { income: 0, expense: 0, transfer: 0 },
-      ),
-    [rows],
+      summarizeTransactions(filterTransactionsByMonth(spendingTransactions, selectedMonth)),
+    [selectedMonth, spendingTransactions],
   );
-  const result = summary.income - summary.expense;
+  const { result } = summary;
+  const transferTotal = rows.reduce(
+    (total, { transaction }) =>
+      transaction.type === 'TRANSFER' && transaction.currency === 'BRL' ? total + transaction.amount : total,
+    0,
+  );
 
   const groups = useMemo(() => {
     const search = normalize(query);
@@ -261,9 +261,10 @@ export function TransactionsMobileView() {
             { label: 'Sobrou', value: show(`${result < 0 ? '− ' : ''}${money(result)}`), tone: result < 0 ? 'expense' : 'default' },
           ]}
         />
-        {summary.transfer > 0 ? (
+        {cardNotice ? <AppText variant="label" tone="secondary" style={styles.transfers}>{cardNotice}</AppText> : null}
+        {transferTotal > 0 ? (
           <AppText variant="label" tone="secondary" style={styles.transfers}>
-            {show(money(summary.transfer))} em transferências entre contas, fora do resultado.
+            {show(money(transferTotal))} em transferências entre contas, fora do resultado.
           </AppText>
         ) : null}
 

@@ -681,7 +681,7 @@ export function DesktopTopbar() {
                             numberOfLines={1}
                           >
                             {recurrence.description?.trim() ||
-                              'Recorrência ativa'}
+                              'Fixo ativo'}
                           </Text>
                           <Text style={styles.notificationMeta}>
                             Próxima ocorrência:{' '}
@@ -707,7 +707,7 @@ export function DesktopTopbar() {
                     ]}
                   >
                     <Text style={styles.popoverFooterText}>
-                      Ver recorrências
+                      Ver fixos
                     </Text>
                   </Pressable>
                 </View>

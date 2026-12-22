@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useAccounts } from '@/contexts/accounts-context';
 import { useCreditCards } from '@/contexts/credit-cards-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useDashboardCreditCards } from '@/hooks/use-dashboard-credit-cards';
 import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
@@ -60,6 +61,7 @@ export function useDashboard(recentLimit: number) {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { recurrences, refreshRecurrences } = useRecurrences();
   const { cards: connectedCards } = useOpenFinanceCardBills();
@@ -118,8 +120,8 @@ export function useDashboard(recentLimit: number) {
   );
 
   const summary = useMemo(
-    () => summarizeTransactions(filterTransactionsByMonth(transactions, selectedMonth)),
-    [selectedMonth, transactions],
+    () => summarizeTransactions(filterTransactionsByMonth(spendingTransactions, selectedMonth)),
+    [selectedMonth, spendingTransactions],
   );
 
   const recentTransactions = useMemo<DashboardTransaction[]>(() => {
@@ -129,7 +131,9 @@ export function useDashboard(recentLimit: number) {
     return sortTransactionsByTimestampDescending(transactions)
       .slice(0, recentLimit)
       .map((transaction) => {
-        const { title, detail, categoryName } = describeTransaction(transaction, accountNames, categoryNames);
+        const { title, detail, categoryName } = describeTransaction(
+          transaction, accountNames, categoryNames, billPaymentIds.has(transaction.id),
+        );
 
         return {
           id: transaction.id,
@@ -143,7 +147,7 @@ export function useDashboard(recentLimit: number) {
           categoryName,
         };
       });
-  }, [accounts, categories, recentLimit, transactions]);
+  }, [accounts, billPaymentIds, categories, recentLimit, transactions]);
 
   const bills = useMemo<DashboardBill[]>(() => {
     // Uma linha por cartão: a próxima fatura com saldo restante.
@@ -206,6 +210,7 @@ export function useDashboard(recentLimit: number) {
     totalBalance,
     activeAccountCount: activeAccounts.length,
     summary,
+    cardNotice,
     recentTransactions,
     bills,
     agenda,

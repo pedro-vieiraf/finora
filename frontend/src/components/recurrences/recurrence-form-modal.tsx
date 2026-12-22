@@ -172,7 +172,7 @@ export function RecurrenceFormModal({
 
         showToast({
           variant: 'success',
-          title: isDesktop ? 'Assinatura atualizada' : 'Recorrência atualizada',
+          title: 'Fixo atualizado',
           message: 'As próximas ocorrências usarão os novos dados.',
         });
       } else {
@@ -198,7 +198,7 @@ export function RecurrenceFormModal({
 
         showToast({
           variant: 'success',
-          title: isDesktop ? 'Assinatura criada' : 'Recorrência criada',
+          title: 'Fixo criado',
           message: 'As ocorrências serão geradas automaticamente.',
         });
       }
@@ -209,7 +209,7 @@ export function RecurrenceFormModal({
       setFormError(
         cause instanceof Error
           ? cause.message
-          : 'Não foi possível salvar a recorrência.',
+          : 'Não foi possível salvar o fixo.',
       );
     } finally {
       savingRef.current = false;
@@ -235,7 +235,7 @@ export function RecurrenceFormModal({
         value={form.amount}
         onChangeValue={(value) => updateForm('amount', value)}
         style={[inputStyle, mobileStyles.numeric]}
-        accessibilityLabel="Valor da recorrência"
+        accessibilityLabel="Valor do fixo"
       />
 
       <FormLabel>Descrição</FormLabel>
@@ -244,7 +244,7 @@ export function RecurrenceFormModal({
         onChangeText={(value) => updateForm('description', value)}
         placeholder="Ex.: Aluguel, salário, streaming"
         maxLength={160}
-        accessibilityLabel="Descrição da recorrência"
+        accessibilityLabel="Descrição do fixo"
       />
 
       {isEditing ? null : (
@@ -262,7 +262,7 @@ export function RecurrenceFormModal({
             <DatePickerField
               value={form.startDate}
               onChange={(value) => updateForm('startDate', value)}
-              accessibilityLabel="Data inicial da recorrência"
+              accessibilityLabel="Data inicial do fixo"
             />
           </View>
 
@@ -301,7 +301,7 @@ export function RecurrenceFormModal({
         label="Tipo"
         hint={
           isEditing
-            ? 'Tipo, conta, frequência e data inicial não podem ser alterados. Para mudar esses dados, encerre a assinatura e crie outra.'
+            ? 'Tipo, conta, frequência e data inicial não podem ser alterados. Para mudar esses dados, encerre este fixo e crie outro.'
             : undefined
         }
       >
@@ -350,7 +350,7 @@ export function RecurrenceFormModal({
             value={form.amount}
             onChangeValue={(value) => updateForm('amount', value)}
             style={desktopFormStyles.input}
-            accessibilityLabel="Valor da recorrência"
+            accessibilityLabel="Valor do fixo"
             editable={!saving}
           />
         </DesktopFormField>
@@ -367,7 +367,7 @@ export function RecurrenceFormModal({
             placeholderTextColor={desktopColors.textMuted}
             style={desktopFormStyles.input}
             maxLength={160}
-            accessibilityLabel="Descrição da recorrência"
+            accessibilityLabel="Descrição do fixo"
             editable={!saving}
           />
         </DesktopFormField>
@@ -396,7 +396,7 @@ export function RecurrenceFormModal({
                 setOpenSelector(null);
                 updateForm('accountId', value);
               }}
-              accessibilityLabel="Selecionar conta da assinatura"
+              accessibilityLabel="Selecionar conta do fixo"
               placeholder="Selecione a conta"
               searchPlaceholder="Pesquisar conta..."
               emptyLabel="Nenhuma conta encontrada."
@@ -425,7 +425,7 @@ export function RecurrenceFormModal({
               setOpenSelector(null);
               updateForm('categoryId', value);
             }}
-            accessibilityLabel="Selecionar categoria da assinatura"
+            accessibilityLabel="Selecionar categoria do fixo"
             placeholder="Sem categoria"
             searchPlaceholder="Pesquisar categoria..."
             emptyLabel={
@@ -499,7 +499,7 @@ export function RecurrenceFormModal({
             <DatePickerField
               value={form.startDate}
               onChange={(value) => updateForm('startDate', value)}
-              accessibilityLabel="Data inicial da recorrência"
+              accessibilityLabel="Data inicial do fixo"
               variant="desktop"
             />
           )}
@@ -510,9 +510,7 @@ export function RecurrenceFormModal({
 
   const saveLabel = isEditing
     ? 'Salvar alterações'
-    : isDesktop
-      ? 'Criar assinatura'
-      : 'Criar recorrência';
+    : 'Criar fixo';
 
   if (isDesktop) {
     return (
@@ -520,10 +518,10 @@ export function RecurrenceFormModal({
         onClose={onClose}
         closeDisabled={saving}
         eyebrow={isEditing ? 'AJUSTAR ASSINATURA' : 'NOVA ASSINATURA'}
-        title={isEditing ? 'Editar assinatura' : 'Nova assinatura'}
+        title={isEditing ? 'Editar fixo' : 'Novo fixo'}
         description={
           isEditing
-            ? 'Atualize o valor, a descrição e a categoria da assinatura.'
+            ? 'Atualize o valor, a descrição e a categoria do fixo.'
             : 'Configure frequência, valor, conta e data inicial.'
         }
         maxWidth={640}
@@ -534,7 +532,7 @@ export function RecurrenceFormModal({
             saveLabel={saveLabel}
             saving={saving}
             cancelDisabled={saving}
-            hint="Alterações na assinatura valem para as próximas cobranças."
+            hint="Alterações no fixo valem para as próximas cobranças."
           />
         }
       >

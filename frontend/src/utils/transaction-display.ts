@@ -1,4 +1,5 @@
 import type { Transaction } from '@/services/transactions-api';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
 import { formatDescriptionForDisplay } from '@/utils/display-text';
 
 /** Título, categoria e detalhe de uma transação, prontos para exibir em listas. */
@@ -21,11 +22,14 @@ export function describeTransaction(
   transaction: Transaction,
   accountNames: Map<string, string>,
   categoryNames: Map<string, string>,
+  isBillPayment = false,
 ): TransactionDisplay {
   const categoryName =
     transaction.type === 'TRANSFER'
       ? 'Transferência'
-      : (transaction.categoryId && categoryNames.get(transaction.categoryId)) || null;
+      : isBillPayment
+        ? BILL_PAYMENT_LABEL
+        : (transaction.categoryId && categoryNames.get(transaction.categoryId)) || null;
   const accountName = accountNames.get(transaction.accountId) ?? null;
   const destinationName = transaction.destinationAccountId
     ? accountNames.get(transaction.destinationAccountId) ?? null

@@ -64,7 +64,7 @@ export function TrackedSubscriptionsSection({ desktop = false }: { desktop?: boo
   return (
     <View style={styles.section}>
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={[styles.title, font]}>Total mensal de assinaturas</Text>
+        <Text accessibilityRole="header" style={[styles.title, font]}>Total mensal dos fixos</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.total, font]}>
           {loading ? 'Calculando…' : maskMoney(formatCurrency(total, 'BRL'), hidden)}
         </Text>

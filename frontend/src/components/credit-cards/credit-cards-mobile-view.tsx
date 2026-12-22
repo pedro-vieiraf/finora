@@ -128,8 +128,6 @@ export function CreditCardsMobileView() {
   const summary = useMemo(() => summarizeLimits(activeCards), [activeCards]);
   const busy = loading || confirming;
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
-
   const openCreate = () => {
     if (!busy) setFormTarget({ mode: 'create' });
   };
@@ -203,10 +201,9 @@ export function CreditCardsMobileView() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
       >
         <View style={styles.top}>
-          <IconButton name={ICONS.previous} label="Voltar" onPress={goBack} />
+          <AppText variant="title" accessibilityRole="header">Cartões</AppText>
           <IconButton name={hidden ? ICONS.eyeOff : ICONS.eye} label={hidden ? 'Mostrar valores' : 'Ocultar valores'} onPress={toggle} />
         </View>
-        <AppText variant="title" accessibilityRole="header" style={styles.title}>Cartões</AppText>
 
         {loadError ? (
           <InlineFeedback variant="error" title="Não foi possível carregar os cartões" message={loadError} style={styles.feedback} />
@@ -400,8 +397,7 @@ function makeStyles(colors: Palette) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: layout.mobilePadding, paddingBottom: 120 },
-    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -space.sm },
-    title: { marginTop: space.sm },
+    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -space.sm, marginBottom: space.lg },
     feedback: { marginTop: space.lg },
     hero: { marginTop: space.xl, marginBottom: space.section, gap: space.xs },
     balanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },

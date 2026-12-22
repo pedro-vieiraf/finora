@@ -36,6 +36,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 class OpenFinanceSyncPlanTest {
 
+  private static final java.time.Clock CLOCK =
+      java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"));
+
   @Test
   void importsAllNewPostingsEvenWhenTheirAmountsSuggestATransfer() {
     var first = new OpenFinanceInitialImport.Selection("Primeira", UUID.randomUUID(), UUID.randomUUID());
@@ -84,7 +87,7 @@ class OpenFinanceSyncPlanTest {
     var startingBalance = Money.of("120.00");
     var account = Account.restore(localId, "Banco", AccountType.CHECKING, AccountStatus.ACTIVE,
         startingBalance, AccountSource.OPEN_FINANCE);
-    var store = spy(new OpenFinanceImportStore(accounts, transactions, jdbc, mock(EntityManager.class)));
+    var store = spy(new OpenFinanceImportStore(accounts, transactions, jdbc, mock(EntityManager.class), CLOCK));
     doReturn(List.of(new OpenFinanceImportStore.LinkedBank(localId, selection, bank.from())))
         .when(store).linkedBanks();
     when(jdbc.queryForObject(anyString(), eq(Boolean.class))).thenReturn(true);
@@ -129,7 +132,7 @@ class OpenFinanceSyncPlanTest {
     when(transactions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     when(jdbc.update(anyString(), any(UUID.class), eq(debit.getId()), eq(debit.getAccountId()),
         eq(credit.getId()), eq(credit.getAccountId()))).thenReturn(2);
-    var store = new OpenFinanceImportStore(accountRepository, transactions, jdbc, mock(EntityManager.class));
+    var store = new OpenFinanceImportStore(accountRepository, transactions, jdbc, mock(EntityManager.class), CLOCK);
 
     var transfer = store.reconcileTransfer(debit.getId(), credit.getId());
 

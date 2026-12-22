@@ -26,6 +26,7 @@ import {
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { FREQUENCY_OPTIONS } from '@/components/recurrences/recurrence-utils';
+import { MarkBillPayment } from '@/components/transactions/mark-bill-payment';
 import { ReconcileTransfer } from '@/components/transactions/reconcile-transfer';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { usePrivacy } from '@/contexts/privacy-context';
@@ -33,6 +34,7 @@ import { maskMoney } from '@/utils/privacy';
 import { useFeedback } from '@/contexts/feedback-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useTransactions } from '@/contexts/transactions-context';
+import { isBillPaymentCategory } from '@/utils/card-spending';
 import type { Account } from '@/services/accounts-api';
 import type { Category } from '@/services/categories-api';
 import type { RecurrenceFrequency } from '@/services/recurrences-api';
@@ -345,6 +347,13 @@ export function TransactionFormModal({
   const isImported = editingTransaction?.source === 'OPEN_FINANCE';
   const readOnly = editingTransaction?.pending === true;
   const canCategorize = !readOnly && isImported && editingTransaction.type !== 'TRANSFER';
+  // O backend não reajusta as duas contas de uma transferência editada.
+  const amountLocked = mode === 'edit' && editingTransaction?.type === 'TRANSFER';
+  const lockedFieldsNotice = amountLocked
+    ? 'Tipo, contas e valor de uma transferência não mudam. Para mudar, exclua a transação e crie outra.'
+    : 'Tipo e contas não mudam. Para mudar, exclua a transação e crie outra.';
+  const canMarkBillPayment = editingTransaction?.type === 'EXPENSE' && !categories.some((category) =>
+    category.id === editingTransaction.categoryId && isBillPaymentCategory(category));
 
   const deletingDescription = editingTransaction
     ? editingTransaction.description?.trim() ||
@@ -547,7 +556,8 @@ export function TransactionFormModal({
 
         await updateTransaction(editingTransactionId, {
           amount,
-          description: form.description.trim() || null,
+          // Texto vazio limpa a descrição; null significaria "não alterar".
+          description: form.description.trim(),
           ...(originalTransaction.type !== 'TRANSFER' && form.categoryId
             ? { categoryId: form.categoryId }
             : {}),
@@ -564,7 +574,7 @@ export function TransactionFormModal({
         variant: 'success',
         title:
           mode === 'create' && repeatTransaction
-            ? 'Recorrência criada'
+            ? 'Fixo criado'
             : mode === 'create'
               ? 'Transação criada'
               : 'Transação atualizada',
@@ -844,14 +854,15 @@ export function TransactionFormModal({
           {form.type === 'transfer' ? <FormHint>Transferências não podem ser recorrentes.</FormHint> : null}
         </>
       ) : (
-        <FormNote>Tipo e contas não mudam. Para mudar, exclua a transação e crie outra.</FormNote>
+        <FormNote>{lockedFieldsNotice}</FormNote>
       )}
 
       <FormLabel>Valor</FormLabel>
       <CurrencyInput
         value={form.amount}
         onChangeValue={(value) => updateForm('amount', value)}
-        style={[inputStyle, mobileStyles.numeric]}
+        style={[inputStyle, mobileStyles.numeric, amountLocked && { backgroundColor: palette.surfaceMuted, color: palette.textSecondary }]}
+        editable={!amountLocked}
         accessibilityLabel="Valor da transação em reais"
       />
 
@@ -975,6 +986,7 @@ export function TransactionFormModal({
       {editingTransaction?.type === 'EXPENSE' ? (
         <ReconcileTransfer debit={editingTransaction} accounts={accounts} onDone={onClose} />
       ) : null}
+      {canMarkBillPayment ? <MarkBillPayment debit={editingTransaction} onDone={onClose} /> : null}
       {editingTransaction?.type === 'EXPENSE' && editingTransaction.description?.trim() ? (
         <View style={[mobileStyles.subscription, { borderColor: palette.border }]}>
           <AppText variant="bodyStrong">{editingTransaction.description}</AppText>
@@ -993,7 +1005,7 @@ export function TransactionFormModal({
         label="Tipo de transação"
         hint={
           mode === 'edit'
-            ? 'Tipo e contas não podem ser alterados nesta versão. Para mudar esses dados, exclua a transação e crie outra.'
+            ? lockedFieldsNotice
             : form.type === 'transfer'
               ? 'Transferências não podem ser configuradas como recorrentes.'
               : undefined
@@ -1048,9 +1060,9 @@ export function TransactionFormModal({
           <CurrencyInput
             value={form.amount}
             onChangeValue={(value) => updateForm('amount', value)}
-            style={desktopFormStyles.input}
+            style={[desktopFormStyles.input, amountLocked && desktopFormStyles.disabled]}
             accessibilityLabel="Valor da transação em reais"
-            editable={!saving}
+            editable={!saving && !amountLocked}
           />
         </DesktopFormField>
 
@@ -1329,6 +1341,7 @@ export function TransactionFormModal({
       {editingTransaction?.type === 'EXPENSE' ? (
         <ReconcileTransfer debit={editingTransaction} accounts={accounts} onDone={onClose} />
       ) : null}
+      {canMarkBillPayment ? <MarkBillPayment debit={editingTransaction} onDone={onClose} /> : null}
     </>
   );
   const title = mode === 'create'

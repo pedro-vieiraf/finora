@@ -27,6 +27,7 @@ import {
   transactionIcon,
 } from '@/components/ui/finance';
 import { layout, radius, space, type Palette } from '@/constants/design-tokens';
+import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useDashboard, type DashboardBill } from '@/hooks/use-dashboard';
@@ -42,6 +43,7 @@ export function DashboardView({ variant }: { variant: Variant }) {
   const { colors } = useAppTheme();
   const { hidden, toggle } = usePrivacy();
   const router = useRouter();
+  const { showToast } = useFeedback();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const show = (value: string) => maskMoney(value, hidden);
 
@@ -53,6 +55,18 @@ export function DashboardView({ variant }: { variant: Variant }) {
       </View>
     );
   }
+
+  const openCreate = () => {
+    if (data.activeAccountCount === 0) {
+      showToast({
+        variant: 'warning',
+        title: 'Nenhuma conta ativa',
+        message: 'Crie ou reative uma conta antes de registrar uma transação.',
+      });
+      return;
+    }
+    setFormVisible(true);
+  };
 
   const monthSwitcher = (
     <MonthSwitcher month={data.selectedMonth} onChange={data.changeMonth} canGoForward={data.canGoForward} large={desktop} />
@@ -83,6 +97,10 @@ export function DashboardView({ variant }: { variant: Variant }) {
       ]}
     />
   );
+
+  const cardNotice = data.cardNotice ? (
+    <AppText variant="label" tone="secondary" style={styles.cardNotice}>{data.cardNotice}</AppText>
+  ) : null;
 
   const agenda = (
     <Section title="Próximos 30 dias" action={{ label: 'Ver fixos', href: '/recurrences' }}>
@@ -199,13 +217,14 @@ export function DashboardView({ variant }: { variant: Variant }) {
       <ScrollView style={styles.screen} contentContainerStyle={styles.desktopContent}>
         <View style={styles.desktopHeader}>
           {monthSwitcher}
-          <PrimaryButton label="Lançar" onPress={() => setFormVisible(true)} />
+          <PrimaryButton label="Lançar" onPress={openCreate} />
         </View>
         {error}
         <View style={styles.band}>
           <View style={styles.bandBalance}>{balance}</View>
           {figures}
         </View>
+        {cardNotice}
         <View style={styles.columns}>
           <View style={styles.mainColumn}>
             {recent}
@@ -243,12 +262,13 @@ export function DashboardView({ variant }: { variant: Variant }) {
         {error}
         {balance}
         {figures}
+        {cardNotice}
         {agenda}
         {bills}
         {recent}
         {evolution}
       </ScrollView>
-      <FloatingAction label="Lançar" onPress={() => setFormVisible(true)} />
+      <FloatingAction label="Lançar" onPress={openCreate} />
       {form}
     </SafeAreaView>
   );
@@ -412,6 +432,8 @@ function makeStyles(colors: Palette) {
     rowText: { flex: 1, minWidth: 0, gap: 1 },
     day: { width: 36, alignItems: 'center' },
     pending: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.textSecondary, borderRadius: radius.sm, paddingHorizontal: 6 },
+    // Sobe para junto dos totais, que já reservam o espaço da seção.
+    cardNotice: { marginTop: -space.lg, marginBottom: space.xl },
     note: { marginTop: space.sm },
     empty: { padding: space.lg },
     error: { gap: space.xs, padding: space.lg, marginBottom: space.xl, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

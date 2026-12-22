@@ -2,6 +2,7 @@ package com.pedro.ledger.infrastructure.persistence.recurrence;
 
 import com.pedro.ledger.domain.recurrence.Recurrence;
 import com.pedro.ledger.domain.recurrence.RecurrenceRepository;
+import com.pedro.ledger.domain.account.AccountStatus;
 import com.pedro.ledger.domain.recurrence.RecurrenceStatus;
 import java.time.LocalDate;
 import java.util.List;
@@ -58,6 +59,7 @@ public class RecurrencePersistenceRepository implements RecurrenceRepository {
   public List<UUID> findDueIds(LocalDate date) {
     return jpaRepository.findDueIds(
         RecurrenceStatus.ACTIVE,
+        AccountStatus.ACTIVE,
         date
     );
   }

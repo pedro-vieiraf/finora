@@ -14,6 +14,7 @@ export const mobileColors = {
   primary: '#1F5B45',
   primarySoft: '#DCE9E1',
   primaryStrong: '#174535',
+  onPrimary: '#FFFFFF',
   text: '#252B28',
   textSecondary: '#6B746E',
   textMuted: '#626C66',

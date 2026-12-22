@@ -2,9 +2,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 import { useAccounts } from '@/contexts/accounts-context';
+import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
-import { getActiveAccounts } from '@/utils/financial-summary';
+import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
+import { getActiveAccounts, summarizeTransactions } from '@/utils/financial-summary';
 import {
   filterDesktopTransactions,
   mapDesktopTransaction,
@@ -30,6 +32,7 @@ export function useDesktopTransactions() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
+  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -149,16 +152,17 @@ export function useDesktopTransactions() {
   );
 
   const mappedTransactions = useMemo<DesktopTransaction[]>(() => {
-    const mapped = transactions.map((transaction) =>
-      mapDesktopTransaction(transaction, accountsById, categoriesById),
-    );
+    const mapped = transactions.map((transaction) => {
+      const row = mapDesktopTransaction(transaction, accountsById, categoriesById);
+      return billPaymentIds.has(transaction.id) ? { ...row, category: BILL_PAYMENT_LABEL } : row;
+    });
 
     return mapped.sort(
       (first, second) =>
         new Date(second.timestamp).getTime() -
         new Date(first.timestamp).getTime(),
     );
-  }, [accountsById, categoriesById, transactions]);
+  }, [accountsById, billPaymentIds, categoriesById, transactions]);
 
   const filters = useMemo<DesktopTransactionFilters>(
     () => ({
@@ -176,6 +180,15 @@ export function useDesktopTransactions() {
   const filteredTransactions = useMemo(
     () => filterDesktopTransactions(mappedTransactions, filters),
     [filters, mappedTransactions],
+  );
+
+  const summary = useMemo(
+    () => summarizeTransactions(filterDesktopTransactions(
+      spendingTransactions.map((transaction) =>
+        mapDesktopTransaction(transaction, accountsById, categoriesById)),
+      filters,
+    )),
+    [accountsById, categoriesById, filters, spendingTransactions],
   );
 
   const pagination = useMemo(
@@ -214,6 +227,8 @@ export function useDesktopTransactions() {
     categories,
     mappedTransactions,
     filteredTransactions,
+    summary,
+    cardNotice,
     pagination,
     totalCount: mappedTransactions.length,
     isInitialLoading,
