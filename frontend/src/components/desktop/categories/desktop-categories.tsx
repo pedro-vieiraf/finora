@@ -18,11 +18,12 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import { DesktopCategoryFormModal } from '@/components/desktop/categories/desktop-category-form-modal';
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { useFeedback } from '@/contexts/feedback-context';
@@ -92,7 +93,7 @@ type SectionTone = {
   background: string;
 };
 
-const TONES: Record<'income' | 'expense' | 'neutral', SectionTone> = {
+const makeTones = (desktopColors: LegacyColors): Record<'income' | 'expense' | 'neutral', SectionTone> => ({
   income: {
     color: desktopColors.income,
     background: desktopColors.incomeSoft,
@@ -105,7 +106,7 @@ const TONES: Record<'income' | 'expense' | 'neutral', SectionTone> = {
     color: desktopColors.textSecondary,
     background: desktopColors.surfaceMuted,
   },
-};
+});
 
 type CategorySectionProps = {
   title: string;
@@ -144,6 +145,7 @@ function CategorySection({
   disabled,
   onOpenMenu,
 }: CategorySectionProps) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -222,6 +224,8 @@ function CategorySection({
 }
 
 export function DesktopCategories() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
+  const tones = useMemo(() => makeTones(desktopColors), [desktopColors]);
   const { showToast } = useFeedback();
   const {
     transactions,
@@ -443,7 +447,7 @@ export function DesktopCategories() {
             actionsDisabled && styles.buttonDisabled,
           ]}
         >
-          <Icon name="add" size={16} color="#FFFFFF" />
+          <Icon name="add" size={16} color={desktopColors.onPrimary} />
           <Text style={styles.primaryButtonText}>Nova categoria</Text>
         </Pressable>
       </View>
@@ -588,7 +592,7 @@ export function DesktopCategories() {
                   title="Receitas"
                   caption="Categorias usadas em transações de receita."
                   icon="income"
-                  tone={TONES.income}
+                  tone={tones.income}
                   categories={groupedCategories.income}
                   metaFor={(category) =>
                     usageByCategoryId.get(category.id)?.expense
@@ -608,7 +612,7 @@ export function DesktopCategories() {
                   title="Despesas"
                   caption="Categorias usadas em transações de despesa."
                   icon="expense"
-                  tone={TONES.expense}
+                  tone={tones.expense}
                   categories={groupedCategories.expense}
                   metaFor={(category) =>
                     usageByCategoryId.get(category.id)?.income
@@ -630,7 +634,7 @@ export function DesktopCategories() {
                   title="Sem movimentações"
                   caption="Categorias ainda não usadas em receitas ou despesas."
                   icon="unused"
-                  tone={TONES.neutral}
+                  tone={tones.neutral}
                   categories={groupedCategories.unused}
                   metaFor={() => 'Sem movimentações registradas'}
                   emptyText="Nenhuma categoria encontrada nesta seção."
@@ -737,7 +741,7 @@ export function DesktopCategories() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -790,7 +794,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.primaryStrong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,

@@ -7,24 +7,6 @@ import type {
   RecurrenceFrequency,
 } from '@/services/recurrences-api';
 
-export const RECURRENCE_COLORS = {
-  background: '#F7F7F2',
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  income: '#27835B',
-  incomeBackground: '#E8F5EC',
-  expense: '#C6534B',
-  expenseBackground: '#FBECE9',
-  danger: '#B84D4D',
-  dangerLight: '#F9EDEC',
-  inactive: '#8A9188',
-  inactiveBackground: '#F0F1ED',
-};
-
 export const FREQUENCY_OPTIONS: {
   label: string;
   value: RecurrenceFrequency;

@@ -10,6 +10,8 @@ import {
   feedbackPalettes,
   type FeedbackVariant,
 } from '@/components/feedback/feedback-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useAppTheme, useLegacyThemedStyles } from '@/contexts/theme-context';
 
 type InlineFeedbackProps = {
   message: string;
@@ -24,7 +26,9 @@ export function InlineFeedback({
   variant = 'error',
   style,
 }: InlineFeedbackProps) {
-  const palette = feedbackPalettes[variant];
+  const { colors } = useAppTheme();
+  const { styles } = useLegacyThemedStyles(makeStyles);
+  const palette = feedbackPalettes(colors)[variant];
 
   return (
     <View
@@ -62,7 +66,7 @@ export function InlineFeedback({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: LegacyColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -81,7 +85,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   iconText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   message: {
-    color: '#202923',
+    color: colors.text,
     fontSize: 12,
     lineHeight: 18,
   },

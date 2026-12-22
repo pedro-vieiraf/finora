@@ -1,111 +1,43 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  desktopColors,
-  desktopFont,
-  desktopLayout,
-  desktopShadows,
-} from '@/components/desktop/desktop-theme';
-import { useIsDesktopLayout } from '@/hooks/use-is-desktop-layout';
+import { AppText } from '@/components/ui/app-text';
+import { ICONS, IconButton } from '@/components/ui/finance';
+import { layout, space, type Palette } from '@/constants/design-tokens';
+import { useAppTheme } from '@/contexts/theme-context';
 
 export default function AboutScreen() {
   const router = useRouter();
-  const isDesktop = useIsDesktopLayout();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
-    <SafeAreaView
-      style={[styles.screen, isDesktop && styles.screenDesktop]}
-      edges={['top', 'bottom']}
-    >
-      <View style={styles.card}>
-        <Text style={styles.eyebrow}>Finora</Text>
-        <Text style={styles.title}>Sobre a Finora</Text>
-        <Text style={styles.text}>
-          O Finora reúne suas contas, faturas e assinaturas em um só lugar. Você pode registrar
-          movimentações manualmente e consultar dados de contas conectadas pelo Open Finance.
-        </Text>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-              return;
-            }
-
-            router.replace('/');
-          }}
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Text style={styles.buttonText}>Voltar</Text>
-        </Pressable>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <View style={styles.content}>
+        <View style={styles.top}>
+          <IconButton
+            name={ICONS.previous}
+            label="Voltar"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
+        </View>
+        <AppText variant="title" accessibilityRole="header">Sobre o Finora</AppText>
+        <AppText tone="secondary" style={styles.text}>
+          O Finora reúne suas contas, cartões e despesas fixas em um só lugar. Você pode registrar movimentações à mão e acompanhar
+          as contas conectadas pelo Open Finance.
+        </AppText>
       </View>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: desktopColors.background,
-  },
-  screenDesktop: {
-    padding: desktopLayout.pagePadding,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 520,
-    padding: 28,
-    borderRadius: desktopLayout.radius,
-    borderWidth: 1,
-    borderColor: desktopColors.border,
-    backgroundColor: desktopColors.surface,
-    ...desktopShadows.card,
-  },
-  eyebrow: {
-    color: desktopColors.primary,
-    fontSize: 10,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-  title: {
-    marginTop: 8,
-    color: desktopColors.text,
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-    fontFamily: desktopFont,
-  },
-  text: {
-    marginTop: 10,
-    color: desktopColors.textSecondary,
-    fontSize: 13,
-    lineHeight: 20,
-    fontFamily: desktopFont,
-  },
-  button: {
-    alignSelf: 'flex-start',
-    marginTop: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 11,
-    backgroundColor: desktopColors.primarySoft,
-  },
-  buttonPressed: {
-    opacity: 0.72,
-  },
-  buttonText: {
-    color: desktopColors.primary,
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: desktopFont,
-  },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: layout.mobilePadding },
+    top: { marginLeft: -space.sm, marginBottom: space.md },
+    text: { marginTop: space.md },
+  });
+}

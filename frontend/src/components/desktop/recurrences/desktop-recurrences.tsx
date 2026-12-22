@@ -17,11 +17,12 @@ import { useFocusEffect } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import {
-  desktopColors,
   desktopFont,
   desktopLayout,
   desktopShadows,
 } from '@/components/desktop/desktop-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 import { ConfirmDialog } from '@/components/feedback/confirm-dialog';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { RecurrenceFormModal } from '@/components/recurrences/recurrence-form-modal';
@@ -175,6 +176,7 @@ function RecurrenceRow({
   disabled,
   onOpenMenu,
 }: RecurrenceRowProps) {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const { hidden } = usePrivacy();
   const isActive = recurrence.status === 'ACTIVE';
   const isIncome = recurrence.type === 'INCOME';
@@ -300,6 +302,7 @@ function RecurrenceRow({
 }
 
 export function DesktopRecurrences() {
+  const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
   const { showToast } = useFeedback();
   const {
     accounts,
@@ -661,7 +664,7 @@ export function DesktopRecurrences() {
               actionsDisabled && styles.buttonDisabled,
             ]}
           >
-            <Icon name="add" size={16} color="#FFFFFF" />
+            <Icon name="add" size={16} color={desktopColors.onPrimary} />
             <Text style={styles.primaryButtonText}>Nova assinatura</Text>
           </Pressable>
         </View>
@@ -1091,7 +1094,7 @@ export function DesktopRecurrences() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: desktopColors.background,
@@ -1169,7 +1172,7 @@ const styles = StyleSheet.create({
     backgroundColor: desktopColors.primaryStrong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: desktopColors.onPrimary,
     fontSize: 12,
     fontWeight: '700',
     fontFamily: desktopFont,

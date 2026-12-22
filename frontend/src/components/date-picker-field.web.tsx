@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 
 import type { DatePickerFieldProps } from './date-picker-field';
 import { Fonts } from '@/constants/theme';
+import { useAppTheme } from '@/contexts/theme-context';
 import {
   formatDateParts,
   parseLocalDate,
@@ -11,12 +12,11 @@ import {
 const inputStyle: CSSProperties = {
   width: '100%',
   minWidth: 0,
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E7E9E2',
-  borderRadius: 13,
-  padding: '12px 14px',
-  color: '#202720',
-  fontSize: 14,
+  minHeight: 44,
+  boxSizing: 'border-box',
+  borderRadius: 10,
+  padding: '10px 12px',
+  fontSize: 15,
   fontFamily: Fonts.sans,
   fontVariantNumeric: 'tabular-nums',
 };
@@ -43,6 +43,7 @@ export default function DatePickerField(
       variant = 'mobile',
     }: DatePickerFieldProps,
 ) {
+  const { colors } = useAppTheme();
   const currentDate = parseLocalDate(value);
 
   const handleChange = (nextValue: string) => {
@@ -61,7 +62,13 @@ export default function DatePickerField(
           type="date"
           value={currentDate ? toIsoDate(currentDate) : ''}
           onChange={(event) => handleChange(event.target.value)}
-          style={variant === 'desktop' ? desktopInputStyle : inputStyle}
+          style={{
+            ...(variant === 'desktop' ? desktopInputStyle : inputStyle),
+            backgroundColor: variant === 'desktop' ? colors.surface : colors.background,
+            border: `1px solid ${colors.border}`,
+            color: colors.text,
+            colorScheme: 'light dark',
+          }}
           aria-label={accessibilityLabel}
       />
   );

@@ -1,18 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { SymbolView } from 'expo-symbols';
 
 import DatePickerField from '@/components/date-picker-field';
 import {
@@ -29,7 +22,6 @@ import { CurrencyInput } from '@/components/currency-input';
 import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import {
   FREQUENCY_OPTIONS,
-  RECURRENCE_COLORS as COLORS,
   frequencyLabel,
   todayDateInput,
 } from '@/components/recurrences/recurrence-utils';
@@ -49,6 +41,10 @@ import {
   parseLocalDate,
   toIsoDate,
 } from '@/utils/date-time';
+import { ICONS, icon } from '@/components/ui/finance';
+import { FormHint, FormInput, FormLabel, FormModal, FormNote, useInputStyle } from '@/components/ui/form-modal';
+import { FilterChips } from '@/components/ui/search-field';
+import { space } from '@/constants/design-tokens';
 
 type RecurrenceForm = {
   type: RecurrenceType;
@@ -74,96 +70,6 @@ const TYPE_OPTIONS: { label: string; value: RecurrenceType }[] = [
   { label: 'Receita', value: 'INCOME' },
 ];
 
-const CHECK_ICON = {
-  ios: 'checkmark',
-  android: 'check',
-  web: 'check',
-} as const;
-
-function SelectionCheck({
-  selected,
-  isDesktop,
-}: {
-  selected: boolean;
-  isDesktop: boolean;
-}) {
-  if (isDesktop) {
-    return selected ? (
-      <SymbolView name={CHECK_ICON} size={14} tintColor={COLORS.primary} />
-    ) : null;
-  }
-
-  return (
-    <Text
-      style={[
-        styles.selectionCheck,
-        selected && styles.selectionCheckSelected,
-      ]}
-    >
-      {selected ? '✓' : ''}
-    </Text>
-  );
-}
-
-type FormFieldProps = {
-  label: string;
-  hint?: string;
-  full?: boolean;
-  isDesktop: boolean;
-  children: ReactNode;
-};
-
-/** Campo compartilhado; no desktop usa a célula do grid e a tipografia do tema. */
-function FormField({
-  label,
-  hint,
-  full = false,
-  isDesktop,
-  children,
-}: FormFieldProps) {
-  if (isDesktop) {
-    return (
-      <DesktopFormField label={label} hint={hint} full={full} grid>
-        {children}
-      </DesktopFormField>
-    );
-  }
-
-  return (
-    <>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      {children}
-      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
-    </>
-  );
-}
-
-function Notice({
-  isDesktop,
-  children,
-}: {
-  isDesktop: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <View
-      style={[
-        styles.readOnlyNotice,
-        isDesktop && desktopFormStyles.notice,
-      ]}
-    >
-      <Text
-        style={[
-          styles.readOnlyNoticeText,
-          isDesktop && desktopFormStyles.noticeText,
-        ]}
-      >
-        {children}
-      </Text>
-    </View>
-  );
-}
-
 export function RecurrenceFormModal({
   recurrence,
   accounts,
@@ -172,6 +78,7 @@ export function RecurrenceFormModal({
   onSaved,
   variant = 'mobile',
 }: RecurrenceFormModalProps) {
+  const inputStyle = useInputStyle();
   const { showToast } = useFeedback();
   const { createRecurrence, updateRecurrence } = useRecurrences();
   const isEditing = Boolean(recurrence);
@@ -313,348 +220,78 @@ export function RecurrenceFormModal({
   const fields = (
     <>
       {isEditing ? (
-        <Notice isDesktop={isDesktop}>
-          Tipo, conta, frequência e data inicial não podem ser alterados. Para
-          mudar esses dados, encerre a assinatura e crie outra.
-        </Notice>
+        <FormNote>
+          Tipo, conta, frequência e data inicial não mudam. Para mudar, encerre este fixo e crie outro.
+        </FormNote>
       ) : (
-        <FormField label="Tipo" isDesktop={isDesktop} full>
-          <View
-            style={isDesktop ? desktopFormStyles.optionRow : styles.optionRow}
-          >
-            {TYPE_OPTIONS.map((option) => {
-              const selected = form.type === option.value;
-
-              return (
-                <Pressable
-                  key={option.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => updateForm('type', option.value)}
-                  style={({ pressed }) =>
-                    isDesktop
-                      ? [
-                          desktopFormStyles.optionButton,
-                          selected && desktopFormStyles.optionButtonSelected,
-                          pressed &&
-                            !selected &&
-                            desktopFormStyles.optionButtonPressed,
-                        ]
-                      : [
-                          styles.typeOption,
-                          selected && styles.typeOptionSelected,
-                          selected &&
-                            option.value === 'INCOME' &&
-                            styles.incomeOptionSelected,
-                        ]
-                  }
-                >
-                  <Text
-                    style={
-                      isDesktop
-                        ? [
-                            desktopFormStyles.optionButtonText,
-                            selected &&
-                              desktopFormStyles.optionButtonTextSelected,
-                          ]
-                        : [
-                            styles.typeOptionText,
-                            selected && styles.typeOptionTextSelected,
-                          ]
-                    }
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </FormField>
+        <>
+          <FormLabel>Tipo</FormLabel>
+          <FilterChips options={TYPE_OPTIONS} value={form.type} onChange={(type) => updateForm('type', type)} style={mobileStyles.field} />
+        </>
       )}
 
-      <FormField label="Valor" isDesktop={isDesktop}>
-        <CurrencyInput
-          value={form.amount}
-          onChangeValue={(value) => updateForm('amount', value)}
-          style={isDesktop ? desktopFormStyles.input : styles.input}
-          accessibilityLabel="Valor da recorrência"
-        />
-      </FormField>
+      <FormLabel>Valor</FormLabel>
+      <CurrencyInput
+        value={form.amount}
+        onChangeValue={(value) => updateForm('amount', value)}
+        style={[inputStyle, mobileStyles.numeric]}
+        accessibilityLabel="Valor da recorrência"
+      />
 
-      <FormField label="Descrição" isDesktop={isDesktop}>
-        <TextInput
-          value={form.description}
-          onChangeText={(value) => updateForm('description', value)}
-          placeholder="Ex.: Aluguel, salário, streaming..."
-          placeholderTextColor={
-            isDesktop ? desktopColors.textMuted : COLORS.secondary
-          }
-          style={isDesktop ? desktopFormStyles.input : styles.input}
-          maxLength={160}
-          accessibilityLabel="Descrição da recorrência"
-        />
-      </FormField>
+      <FormLabel>Descrição</FormLabel>
+      <FormInput
+        value={form.description}
+        onChangeText={(value) => updateForm('description', value)}
+        placeholder="Ex.: Aluguel, salário, streaming"
+        maxLength={160}
+        accessibilityLabel="Descrição da recorrência"
+      />
 
       {isEditing ? null : (
         <>
-          <FormField label="Frequência" isDesktop={isDesktop} full>
-            <View
-              style={
-                isDesktop ? desktopFormStyles.chipRow : styles.chipRow
-              }
-            >
-              {FREQUENCY_OPTIONS.map((option) => {
-                const selected = form.frequency === option.value;
+          <FormLabel>Repete</FormLabel>
+          <FilterChips
+            options={FREQUENCY_OPTIONS}
+            value={form.frequency}
+            onChange={(frequency) => updateForm('frequency', frequency)}
+            style={mobileStyles.field}
+          />
 
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => updateForm('frequency', option.value)}
-                    style={({ pressed }) =>
-                      isDesktop
-                        ? [
-                            desktopFormStyles.chip,
-                            selected && desktopFormStyles.chipSelected,
-                            pressed &&
-                              !selected &&
-                              desktopFormStyles.chipPressed,
-                          ]
-                        : [
-                            styles.chip,
-                            selected && styles.chipSelected,
-                          ]
-                    }
-                  >
-                    <Text
-                      style={
-                        isDesktop
-                          ? [
-                              desktopFormStyles.chipText,
-                              selected && desktopFormStyles.chipTextSelected,
-                            ]
-                          : [
-                              styles.chipText,
-                              selected && styles.chipTextSelected,
-                            ]
-                      }
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </FormField>
-
-          <FormField label="Data inicial" isDesktop={isDesktop}>
+          <FormLabel>Começa em</FormLabel>
+          <View style={mobileStyles.field}>
             <DatePickerField
               value={form.startDate}
               onChange={(value) => updateForm('startDate', value)}
               accessibilityLabel="Data inicial da recorrência"
-              variant={isDesktop ? 'desktop' : 'mobile'}
             />
-          </FormField>
+          </View>
 
-          <FormField label="Conta" isDesktop={isDesktop}>
-            {accounts.length === 0 ? (
-              <Text
-                style={
-                  isDesktop
-                    ? desktopFormStyles.noOptionsText
-                    : styles.noOptionsText
-                }
-              >
-                Nenhuma conta ativa disponível.
-              </Text>
-            ) : (
-              <View
-                style={
-                  isDesktop
-                    ? desktopFormStyles.selectionList
-                    : styles.selectionList
-                }
-              >
-                {accounts.map((account) => {
-                  const selected = form.accountId === account.id;
-
-                  return (
-                    <Pressable
-                      key={account.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => updateForm('accountId', account.id)}
-                      style={({ pressed }) =>
-                        isDesktop
-                          ? [
-                              desktopFormStyles.selectionOption,
-                              selected &&
-                                desktopFormStyles.selectionOptionSelected,
-                              pressed &&
-                                !selected &&
-                                desktopFormStyles.selectionOptionPressed,
-                            ]
-                          : [
-                              styles.selectionOption,
-                              selected && styles.selectionOptionSelected,
-                            ]
-                      }
-                    >
-                      <Text
-                        style={
-                          isDesktop
-                            ? [
-                                desktopFormStyles.selectionOptionText,
-                                selected &&
-                                  desktopFormStyles.selectionOptionTextSelected,
-                              ]
-                            : [
-                                styles.selectionOptionText,
-                                selected &&
-                                  styles.selectionOptionTextSelected,
-                              ]
-                        }
-                      >
-                        {account.name}
-                      </Text>
-                      <SelectionCheck
-                        selected={selected}
-                        isDesktop={isDesktop}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          </FormField>
+          <FormLabel>Conta</FormLabel>
+          {accounts.length === 0 ? (
+            <FormHint warning>Nenhuma conta ativa disponível.</FormHint>
+          ) : (
+            <FilterChips
+              options={accountOptions}
+              value={form.accountId}
+              onChange={(accountId) => updateForm('accountId', accountId)}
+              style={mobileStyles.field}
+            />
+          )}
         </>
       )}
 
-      <FormField
-        label="Categoria"
-        hint={
-          isEditing
-            ? 'A categoria atual é mantida se você não selecionar outra.'
-            : undefined
-        }
-        isDesktop={isDesktop}
-      >
-        <View
-          style={
-            isDesktop
-              ? desktopFormStyles.selectionList
-              : styles.selectionList
-          }
-        >
-          {!isEditing && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: form.categoryId === '' }}
-              onPress={() => updateForm('categoryId', '')}
-              style={({ pressed }) =>
-                isDesktop
-                  ? [
-                      desktopFormStyles.selectionOption,
-                      form.categoryId === '' &&
-                        desktopFormStyles.selectionOptionSelected,
-                      pressed &&
-                        form.categoryId !== '' &&
-                        desktopFormStyles.selectionOptionPressed,
-                    ]
-                  : [
-                      styles.selectionOption,
-                      form.categoryId === '' &&
-                        styles.selectionOptionSelected,
-                    ]
-              }
-            >
-              <Text
-                style={
-                  isDesktop
-                    ? [
-                        desktopFormStyles.selectionOptionText,
-                        form.categoryId === '' &&
-                          desktopFormStyles.selectionOptionTextSelected,
-                      ]
-                    : [
-                        styles.selectionOptionText,
-                        form.categoryId === '' &&
-                          styles.selectionOptionTextSelected,
-                      ]
-                }
-              >
-                Sem categoria
-              </Text>
-              <SelectionCheck
-                selected={form.categoryId === ''}
-                isDesktop={isDesktop}
-              />
-            </Pressable>
-          )}
-
-          {categories.map((category) => {
-            const selected = form.categoryId === category.id;
-
-            return (
-              <Pressable
-                key={category.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => updateForm('categoryId', category.id)}
-                style={({ pressed }) =>
-                  isDesktop
-                    ? [
-                        desktopFormStyles.selectionOption,
-                        selected &&
-                          desktopFormStyles.selectionOptionSelected,
-                        pressed &&
-                          !selected &&
-                          desktopFormStyles.selectionOptionPressed,
-                      ]
-                    : [
-                        styles.selectionOption,
-                        selected && styles.selectionOptionSelected,
-                      ]
-                }
-              >
-                <Text
-                  style={
-                    isDesktop
-                      ? [
-                          desktopFormStyles.selectionOptionText,
-                          selected &&
-                            desktopFormStyles.selectionOptionTextSelected,
-                        ]
-                      : [
-                          styles.selectionOptionText,
-                          selected && styles.selectionOptionTextSelected,
-                        ]
-                  }
-                >
-                  {category.name}
-                </Text>
-                <SelectionCheck
-                  selected={selected}
-                  isDesktop={isDesktop}
-                />
-              </Pressable>
-            );
-          })}
-
-          {categories.length === 0 && (
-            <Text
-              style={
-                isDesktop
-                  ? desktopFormStyles.noOptionsText
-                  : styles.noOptionsText
-              }
-            >
-              Nenhuma categoria cadastrada. Você pode salvar sem categoria.
-            </Text>
-          )}
-        </View>
-      </FormField>
+      <FormLabel>Categoria</FormLabel>
+      <FilterChips
+        options={categoryOptions}
+        value={form.categoryId}
+        onChange={(categoryId) => updateForm('categoryId', categoryId)}
+        style={mobileStyles.field}
+      />
+      {isEditing ? (
+        <FormHint>A categoria atual fica se você não escolher outra.</FormHint>
+      ) : categories.length === 0 ? (
+        <FormHint>Nenhuma categoria cadastrada. Dá para salvar sem categoria.</FormHint>
+      ) : null}
     </>
   );
 
@@ -915,289 +552,27 @@ export function RecurrenceFormModal({
   }
 
   return (
-    <Modal
+    <FormModal
       visible
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      title={isEditing ? 'Editar fixo' : 'Novo fixo'}
+      error={formError ?? undefined}
+      saving={saving}
+      submitLabel={isEditing ? 'Salvar alterações' : 'Criar fixo'}
+      submitIcon={isEditing ? icon('checkmark', 'check') : ICONS.add}
+      onSubmit={() => void handleSave()}
+      onClose={onClose}
     >
-      <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView
-          style={styles.keyboard}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.eyebrow}>
-                {isEditing ? 'AJUSTAR REGRA' : 'NOVA RECORRÊNCIA'}
-              </Text>
-              <Text style={styles.title}>
-                {isEditing ? 'Editar recorrência' : 'Adicionar recorrência'}
-              </Text>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Fechar formulário"
-              onPress={onClose}
-              disabled={saving}
-              style={styles.closeButton}
-            >
-              <Text style={styles.closeButtonText}>×</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            style={styles.scrollView}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {fields}
-
-            {formError ? (
-              <InlineFeedback
-                message={formError}
-                variant="error"
-                style={styles.feedback}
-              />
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void handleSave()}
-              disabled={saving}
-              style={[styles.saveButton, saving && styles.disabled]}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.saveButtonText}>{saveLabel}</Text>
-              )}
-            </Pressable>
-
-            <Text style={styles.disclaimer}>
-              Alterações na assinatura valem para as próximas cobranças.
-            </Text>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </Modal>
+      {fields}
+    </FormModal>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  keyboard: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-  },
-  headerText: {
-    flex: 1,
-  },
-  eyebrow: {
-    color: COLORS.primary,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    marginBottom: 6,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  closeButtonText: {
-    color: COLORS.secondary,
-    fontSize: 22,
-    lineHeight: 24,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 36,
-  },
-  readOnlyNotice: {
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 18,
-  },
-  readOnlyNoticeText: {
-    color: COLORS.primary,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
-  fieldLabel: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 8,
-    marginTop: 16,
-  },
-  fieldHint: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 8,
-  },
-  input: {
-    minHeight: 48,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 13,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    color: COLORS.text,
-    fontSize: 14,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  typeOption: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  typeOptionSelected: {
-    backgroundColor: COLORS.expenseBackground,
-    borderColor: COLORS.expense,
-  },
-  incomeOptionSelected: {
-    backgroundColor: COLORS.incomeBackground,
-    borderColor: COLORS.income,
-  },
-  typeOptionText: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  typeOptionTextSelected: {
-    color: COLORS.text,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  chipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  chipText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  chipTextSelected: {
-    color: '#FFFFFF',
-  },
-  selectionList: {
-    gap: 8,
-  },
-  selectionOption: {
-    minHeight: 46,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
-  selectionOptionSelected: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary,
-  },
-  selectionOptionText: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  selectionOptionTextSelected: {
-    color: COLORS.primary,
-  },
-  selectionCheck: {
-    color: 'transparent',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  selectionCheckSelected: {
-    color: COLORS.primary,
-  },
-  noOptionsText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  feedback: {
-    marginTop: 18,
-  },
-  saveButton: {
-    minHeight: 50,
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 22,
-  },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  desktopFrequencyChip: {
-    paddingHorizontal: 11,
-  },
-  disclaimer: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    lineHeight: 17,
-    textAlign: 'center',
-    marginTop: 18,
-  },
+  feedback: { marginTop: 18 },
+  desktopFrequencyChip: { paddingHorizontal: 11 },
+});
+
+const mobileStyles = StyleSheet.create({
+  field: { marginBottom: space.lg },
+  numeric: { fontVariant: ['tabular-nums'] },
 });

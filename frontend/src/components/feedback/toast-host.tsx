@@ -11,6 +11,8 @@ import {
   feedbackPalettes,
   type FeedbackVariant,
 } from '@/components/feedback/feedback-theme';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useAppTheme, useLegacyThemedStyles } from '@/contexts/theme-context';
 
 export type ToastMessage = {
   id: number;
@@ -31,13 +33,15 @@ export function ToastHost({
   progress,
   onDismiss,
 }: ToastHostProps) {
+  const { colors } = useAppTheme();
+  const { styles } = useLegacyThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
 
   if (!toast) {
     return null;
   }
 
-  const palette = feedbackPalettes[toast.variant];
+  const palette = feedbackPalettes(colors)[toast.variant];
 
   return (
     <View
@@ -96,7 +100,7 @@ export function ToastHost({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: LegacyColors) => StyleSheet.create({
   host: {
     position: 'absolute',
     top: 0,
@@ -113,9 +117,9 @@ const styles = StyleSheet.create({
     gap: 12,
     width: '100%',
     maxWidth: 560,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E9ECE7',
+    borderColor: colors.border,
     borderRadius: 16,
     paddingLeft: 14,
     paddingRight: 8,
@@ -134,7 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -142,12 +146,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: '#202923',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '800',
   },
   message: {
-    color: '#5E675F',
+    color: colors.textSecondary,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 2,
@@ -160,7 +164,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeText: {
-    color: '#788078',
+    color: colors.textSecondary,
     fontSize: 22,
     lineHeight: 24,
   },

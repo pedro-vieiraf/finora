@@ -1,17 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import { CurrencyInput } from '@/components/currency-input';
@@ -33,7 +28,6 @@ import { InlineFeedback } from '@/components/feedback/inline-feedback';
 import { FREQUENCY_OPTIONS } from '@/components/recurrences/recurrence-utils';
 import { ReconcileTransfer } from '@/components/transactions/reconcile-transfer';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
-import { mobileColors, mobileFont } from '@/constants/mobile-theme';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { maskMoney } from '@/utils/privacy';
 import { useFeedback } from '@/contexts/feedback-context';
@@ -55,6 +49,13 @@ import {
   parseLocalDateTime,
   toIsoDate,
 } from '@/utils/date-time';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { space } from '@/constants/design-tokens';
+import { useAppTheme, useLegacyThemedStyles } from '@/contexts/theme-context';
+import { AppText } from '@/components/ui/app-text';
+import { icon, money } from '@/components/ui/finance';
+import { FormHint, FormInput, FormLabel, FormModal, FormNote, OptionList, useInputStyle } from '@/components/ui/form-modal';
+import { FilterChips } from '@/components/ui/search-field';
 
 export type TransactionFormMode = 'create' | 'edit';
 
@@ -80,16 +81,16 @@ type TransactionFormModalProps = {
   onClose: () => void;
 };
 
-const COLORS = {
-  background: '#F7F7F2',
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  expense: '#C6534B',
-};
+const makeCOLORS = (c: LegacyColors) => ({
+  background: c.background,
+  surface: c.surface,
+  primary: c.primary,
+  primaryLight: c.primarySoft,
+  text: c.text,
+  secondary: c.textSecondary,
+  border: c.border,
+  expense: c.expense,
+});
 
 const INITIAL_FORM: TransactionForm = {
   type: 'expense',
@@ -136,6 +137,7 @@ function FormField({
   isDesktop,
   children,
 }: FormFieldProps) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   if (isDesktop) {
     return (
       <DesktopFormField label={label} hint={hint} full={full} grid>
@@ -160,6 +162,7 @@ function Notice({
   isDesktop: boolean;
   children: ReactNode;
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   return (
     <View
       style={[
@@ -186,6 +189,7 @@ function SelectionCheck({
   selected: boolean;
   isDesktop: boolean;
 }) {
+  const { styles } = useLegacyThemedStyles(makeStyles);
   if (isDesktop) {
     return selected ? (
       <SymbolView
@@ -293,6 +297,10 @@ export function TransactionFormModal({
   variant = 'mobile',
   onClose,
 }: TransactionFormModalProps) {
+  const { styles, desktopColors: themeColors } = useLegacyThemedStyles(makeStyles);
+  const COLORS = makeCOLORS(themeColors);
+  const { colors: palette } = useAppTheme();
+  const inputStyle = useInputStyle();
   const isDesktop = variant === 'desktop';
 
   const { showToast } = useFeedback();
@@ -789,433 +797,193 @@ export function TransactionFormModal({
         </FormField>
   );
 
+  const mobileCategoryField = (
+    <>
+      <FormLabel>Categoria</FormLabel>
+      {categories.length === 0 ? (
+        <FormHint>Nenhuma categoria cadastrada. Dá para salvar sem e cadastrar uma depois.</FormHint>
+      ) : (
+        <FilterChips
+          options={[
+            ...(mode === 'create' || canCategorize ? [{ value: '', label: 'Sem categoria' }] : []),
+            ...categories.map((category) => ({ value: category.id, label: category.name })),
+          ]}
+          value={form.categoryId}
+          onChange={(categoryId) => updateForm('categoryId', categoryId)}
+          style={mobileStyles.field}
+        />
+      )}
+      {mode === 'edit' && !form.categoryId ? (
+        <FormHint>Sem escolher, a transação continua sem categoria.</FormHint>
+      ) : null}
+    </>
+  );
+
+  const accountOption = (account: Account) => ({
+    value: account.id,
+    label: account.name,
+    detail: `Saldo ${maskMoney(money(account.balance), hidden)}`,
+  });
+
   const fields = (
     <>
       {mode === 'create' ? (
-        <FormField label="Tipo de transação" isDesktop={isDesktop} full>
-          <View
-            style={
-              isDesktop ? desktopFormStyles.optionRow : styles.optionRow
-            }
-          >
-            {TRANSACTION_TYPES.map((item) => {
-              const selected = form.type === item.value;
-
-              return (
-                <Pressable
-                  key={item.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    updateForm('type', item.value);
-
-                    if (item.value === 'transfer') {
-                      updateForm('categoryId', '');
-                      setRepeatTransaction(false);
-                    }
-                  }}
-                  style={({ pressed }) =>
-                    isDesktop
-                      ? [
-                          desktopFormStyles.optionButton,
-                          selected && desktopFormStyles.optionButtonSelected,
-                          pressed &&
-                            !selected &&
-                            desktopFormStyles.optionButtonPressed,
-                        ]
-                      : [
-                          styles.typeOption,
-                          selected && styles.typeOptionSelected,
-                        ]
-                  }
-                >
-                  <Text
-                    style={
-                      isDesktop
-                        ? [
-                            desktopFormStyles.optionButtonText,
-                            selected &&
-                              desktopFormStyles.optionButtonTextSelected,
-                          ]
-                        : [
-                            styles.typeOptionText,
-                            selected && styles.typeOptionTextSelected,
-                          ]
-                    }
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </FormField>
+        <>
+          <FilterChips
+            options={TRANSACTION_TYPES}
+            value={form.type}
+            onChange={(type) => {
+              updateForm('type', type);
+              if (type === 'transfer') {
+                updateForm('categoryId', '');
+                setRepeatTransaction(false);
+              }
+            }}
+            style={mobileStyles.field}
+          />
+          {form.type === 'transfer' ? <FormHint>Transferências não podem ser recorrentes.</FormHint> : null}
+        </>
       ) : (
-        <Notice isDesktop={isDesktop}>
-          Tipo e contas não podem ser alterados nesta versão. Para mudar esses
-          dados, exclua a transação e crie outra.
-        </Notice>
+        <FormNote>Tipo e contas não mudam. Para mudar, exclua a transação e crie outra.</FormNote>
       )}
 
-      {mode === 'create' && form.type === 'transfer' ? (
-        <Text
-          style={[
-            styles.fieldHint,
-            isDesktop && desktopFormStyles.fieldHint,
-            isDesktop && desktopFormStyles.fieldFull,
-          ]}
-        >
-          Transferências não podem ser configuradas como recorrentes.
-        </Text>
-      ) : null}
+      <FormLabel>Valor</FormLabel>
+      <CurrencyInput
+        value={form.amount}
+        onChangeValue={(value) => updateForm('amount', value)}
+        style={[inputStyle, mobileStyles.numeric]}
+        accessibilityLabel="Valor da transação em reais"
+      />
 
-      <FormField label="Valor" isDesktop={isDesktop}>
-        <CurrencyInput
-          value={form.amount}
-          onChangeValue={(value) => updateForm('amount', value)}
-          style={isDesktop ? desktopFormStyles.input : styles.formInput}
-          accessibilityLabel="Valor da transação em reais"
-        />
-      </FormField>
-
-      <FormField label="Descrição" isDesktop={isDesktop}>
-        <TextInput
-          value={form.description}
-          onChangeText={(value) => updateForm('description', value)}
-          placeholder="Ex.: Mercado, salário, aluguel..."
-          placeholderTextColor={
-            isDesktop ? desktopColors.textMuted : COLORS.secondary
-          }
-          style={isDesktop ? desktopFormStyles.input : styles.formInput}
-          maxLength={160}
-          accessibilityLabel="Descrição da transação"
-        />
-      </FormField>
+      <FormLabel>Descrição</FormLabel>
+      <FormInput
+        value={form.description}
+        onChangeText={(value) => updateForm('description', value)}
+        placeholder="Ex.: Mercado, salário, aluguel"
+        maxLength={160}
+        accessibilityLabel="Descrição da transação"
+      />
 
       {mode === 'edit' &&
         (editingTransaction?.source === 'MANUAL' ? (
-          <FormField
-            label="Data e hora"
-            hint="Alterar a data e o horário não muda o valor da transação, apenas quando ela aconteceu."
-            isDesktop={isDesktop}
-          >
-            <DateTimePickerFields
-              date={form.date}
-              time={form.time}
-              onDateChange={(value) => updateForm('date', value)}
-              onTimeChange={(value) => updateForm('time', value)}
-              variant={isDesktop ? 'desktop' : 'mobile'}
-            />
-          </FormField>
+          <>
+            <FormLabel>Data e hora</FormLabel>
+            <View style={mobileStyles.field}>
+              <DateTimePickerFields
+                date={form.date}
+                time={form.time}
+                onDateChange={(value) => updateForm('date', value)}
+                onTimeChange={(value) => updateForm('time', value)}
+              />
+            </View>
+            <FormHint>Mudar a data e a hora não muda o valor, só quando ela aconteceu.</FormHint>
+          </>
         ) : (
-          <Notice isDesktop={isDesktop}>
-            A data desta transação foi definida pelo Open Finance e não pode
-            ser alterada.
-          </Notice>
+          <FormNote>A data veio do Open Finance e não pode mudar.</FormNote>
         ))}
 
-      {mode === 'create' && (
-        <FormField
-          label={form.type === 'transfer' ? 'Conta de origem' : 'Conta'}
-          isDesktop={isDesktop}
-        >
+      {mode === 'create' ? (
+        <>
+          <FormLabel>{form.type === 'transfer' ? 'Sai da conta' : 'Conta'}</FormLabel>
           {activeAccounts.length === 0 ? (
-            <Text
-              style={
-                isDesktop
-                  ? desktopFormStyles.noOptionsText
-                  : styles.noOptionsText
-              }
-            >
-              Nenhuma conta ativa disponível.
-            </Text>
+            <FormHint warning>Nenhuma conta ativa disponível.</FormHint>
           ) : (
-            <View
-              style={
-                isDesktop
-                  ? desktopFormStyles.selectionList
-                  : styles.selectionList
-              }
-            >
-              {activeAccounts.map((account) => {
-                const selected = form.accountId === account.id;
-
-                return (
-                  <Pressable
-                    key={account.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      updateForm('accountId', account.id);
-
-                      if (form.destinationAccountId === account.id) {
-                        updateForm(
-                          'destinationAccountId',
-                          activeAccounts.find(
-                            (item) => item.id !== account.id,
-                          )?.id ?? '',
-                        );
-                      }
-                    }}
-                    style={({ pressed }) =>
-                      isDesktop
-                        ? [
-                            desktopFormStyles.selectionOption,
-                            selected &&
-                              desktopFormStyles.selectionOptionSelected,
-                            pressed &&
-                              !selected &&
-                              desktopFormStyles.selectionOptionPressed,
-                          ]
-                        : [
-                            styles.selectionOption,
-                            selected && styles.selectionOptionSelected,
-                          ]
-                    }
-                  >
-                    <Text
-                      style={
-                        isDesktop
-                          ? [
-                              desktopFormStyles.selectionOptionText,
-                              selected &&
-                                desktopFormStyles.selectionOptionTextSelected,
-                            ]
-                          : [
-                              styles.selectionOptionText,
-                              selected && styles.selectionOptionTextSelected,
-                            ]
-                      }
-                    >
-                      {account.name}
-                    </Text>
-                    <SelectionCheck
-                      selected={selected}
-                      isDesktop={isDesktop}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
+            <OptionList options={activeAccounts.map(accountOption)} value={form.accountId} onChange={selectAccount} />
           )}
-        </FormField>
-      )}
-
-      {mode === 'create' && form.type === 'transfer' ? (
-        <FormField label="Conta de destino" isDesktop={isDesktop}>
-          <View
-            style={
-              isDesktop
-                ? desktopFormStyles.selectionList
-                : styles.selectionList
-            }
-          >
-            {activeAccounts
-              .filter((account) => account.id !== form.accountId)
-              .map((account) => {
-                const selected =
-                  form.destinationAccountId === account.id;
-
-                return (
-                  <Pressable
-                    key={account.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() =>
-                      updateForm('destinationAccountId', account.id)
-                    }
-                    style={({ pressed }) =>
-                      isDesktop
-                        ? [
-                            desktopFormStyles.selectionOption,
-                            selected &&
-                              desktopFormStyles.selectionOptionSelected,
-                            pressed &&
-                              !selected &&
-                              desktopFormStyles.selectionOptionPressed,
-                          ]
-                        : [
-                            styles.selectionOption,
-                            selected && styles.selectionOptionSelected,
-                          ]
-                    }
-                  >
-                    <Text
-                      style={
-                        isDesktop
-                          ? [
-                              desktopFormStyles.selectionOptionText,
-                              selected &&
-                                desktopFormStyles.selectionOptionTextSelected,
-                            ]
-                          : [
-                              styles.selectionOptionText,
-                              selected && styles.selectionOptionTextSelected,
-                            ]
-                      }
-                    >
-                      {account.name}
-                    </Text>
-                    <SelectionCheck
-                      selected={selected}
-                      isDesktop={isDesktop}
-                    />
-                  </Pressable>
-                );
-              })}
-            {activeAccounts.filter(
-              (account) => account.id !== form.accountId,
-            ).length === 0 && (
-              <Text
-                style={
-                  isDesktop
-                    ? desktopFormStyles.noOptionsText
-                    : styles.noOptionsText
-                }
-              >
-                Você precisa de pelo menos duas contas ativas para realizar
-                uma transferência.
-              </Text>
-            )}
-          </View>
-        </FormField>
+        </>
       ) : null}
 
-      {form.type !== 'transfer' && categoryField}
-
-      {mode === 'create' && form.type !== 'transfer' && (
-        <View
-          style={[
-            styles.repeatCard,
-            isDesktop && desktopFormStyles.fieldFull,
-            isDesktop && styles.desktopRepeatCard,
-          ]}
-        >
-          <View style={styles.repeatHeader}>
-            <View style={styles.repeatHeaderText}>
-              <Text
-                style={[
-                  styles.repeatTitle,
-                  isDesktop && styles.desktopText,
-                ]}
-              >
-                Repetir transação
-              </Text>
-              <Text
-                style={[
-                  styles.repeatDescription,
-                  isDesktop && styles.desktopText,
-                ]}
-              >
-                Crie uma regra automática em vez de uma transação avulsa.
-              </Text>
-            </View>
-
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityLabel="Repetir transação"
-              accessibilityState={{ checked: repeatTransaction }}
-              onPress={() => setRepeatTransaction((current) => !current)}
-              style={[
-                styles.switchTrack,
-                repeatTransaction && styles.switchTrackOn,
-              ]}
-            >
-              <View
-                style={[
-                  styles.switchThumb,
-                  repeatTransaction && styles.switchThumbOn,
-                ]}
-              />
-            </Pressable>
-          </View>
-
-          {repeatTransaction && (
-            <>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  isDesktop && styles.desktopInlineLabel,
-                ]}
-              >
-                Frequência
-              </Text>
-              <View
-                style={
-                  isDesktop ? desktopFormStyles.chipRow : styles.repeatChips
-                }
-              >
-                {FREQUENCY_OPTIONS.map((option) => {
-                  const selected = repeatFrequency === option.value;
-
-                  return (
-                    <Pressable
-                      key={option.value}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setRepeatFrequency(option.value)}
-                      style={({ pressed }) =>
-                        isDesktop
-                          ? [
-                              desktopFormStyles.chip,
-                              selected && desktopFormStyles.chipSelected,
-                              pressed &&
-                                !selected &&
-                                desktopFormStyles.chipPressed,
-                            ]
-                          : [
-                              styles.chip,
-                              selected && styles.chipSelected,
-                            ]
-                      }
-                    >
-                      <Text
-                        style={
-                          isDesktop
-                            ? [
-                                desktopFormStyles.chipText,
-                                selected && desktopFormStyles.chipTextSelected,
-                              ]
-                            : [
-                                styles.chipText,
-                                selected && styles.chipTextSelected,
-                              ]
-                        }
-                      >
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  isDesktop && styles.desktopInlineLabel,
-                ]}
-              >
-                Data inicial
-              </Text>
-              <DatePickerField
-                value={form.date}
-                onChange={(value) => updateForm('date', value)}
-                accessibilityLabel="Data inicial da recorrência"
-                variant={isDesktop ? 'desktop' : 'mobile'}
-              />
-
-              <Text
-                style={[
-                  styles.fieldHint,
-                  isDesktop && desktopFormStyles.fieldHint,
-                ]}
-              >
-                O primeiro lançamento segue a data inicial. Os próximos seguem a frequência escolhida.
-              </Text>
-            </>
+      {mode === 'create' && form.type === 'transfer' ? (
+        <>
+          <FormLabel>Entra na conta</FormLabel>
+          {destinationOptions.length === 0 ? (
+            <FormHint warning>Você precisa de pelo menos duas contas ativas para transferir.</FormHint>
+          ) : (
+            <OptionList
+              options={activeAccounts.filter((account) => account.id !== form.accountId).map(accountOption)}
+              value={form.destinationAccountId}
+              onChange={(id) => updateForm('destinationAccountId', id)}
+            />
           )}
+        </>
+      ) : null}
+
+      {form.type !== 'transfer' && mobileCategoryField}
+
+      {mode === 'create' && form.type !== 'transfer' ? (
+        <>
+          <View style={mobileStyles.repeat}>
+            <View style={mobileStyles.repeatText}>
+              <AppText variant="bodyStrong">Repetir</AppText>
+              <AppText variant="label" tone="secondary">Cria um fixo em vez de um lançamento avulso.</AppText>
+            </View>
+            <Switch
+              accessibilityLabel="Repetir transação"
+              value={repeatTransaction}
+              onValueChange={setRepeatTransaction}
+              trackColor={{ true: palette.primary, false: palette.border }}
+            />
+          </View>
+          {repeatTransaction ? (
+            <>
+              <FormLabel>Repete</FormLabel>
+              <FilterChips
+                options={FREQUENCY_OPTIONS}
+                value={repeatFrequency}
+                onChange={setRepeatFrequency}
+                style={mobileStyles.field}
+              />
+              <FormLabel>Começa em</FormLabel>
+              <View style={mobileStyles.field}>
+                <DatePickerField
+                  value={form.date}
+                  onChange={(value) => updateForm('date', value)}
+                  accessibilityLabel="Data inicial da recorrência"
+                />
+              </View>
+              <FormHint>O primeiro lançamento segue a data inicial. Os próximos seguem a frequência.</FormHint>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+
+  const mobileImportedFields = readOnly && editingTransaction ? (
+    <>
+      <FormLabel>Descrição do banco</FormLabel>
+      <AppText style={mobileStyles.readOnlyLine}>{editingTransaction.description || 'Despesa'}</AppText>
+      <AppText variant="amount" numeric style={mobileStyles.field}>
+        {maskMoney(money(editingTransaction.amount, editingTransaction.currency), hidden)}
+      </AppText>
+    </>
+  ) : (
+    <>
+      <FormLabel>Descrição personalizada</FormLabel>
+      <FormInput
+        value={form.description}
+        onChangeText={(value) => updateForm('description', value)}
+        placeholder="Ex.: Mercado, salário, aluguel"
+        maxLength={160}
+        editable={!saving}
+        accessibilityLabel="Descrição personalizada"
+      />
+      {editingTransaction?.description ? (
+        <FormHint>Descrição do banco: {editingTransaction.description}</FormHint>
+      ) : null}
+      {canCategorize ? mobileCategoryField : <FormNote>Transferências internas não têm categoria.</FormNote>}
+      {editingTransaction?.type === 'EXPENSE' ? (
+        <ReconcileTransfer debit={editingTransaction} accounts={accounts} onDone={onClose} />
+      ) : null}
+      {editingTransaction?.type === 'EXPENSE' && editingTransaction.description?.trim() ? (
+        <View style={[mobileStyles.subscription, { borderColor: palette.border }]}>
+          <AppText variant="bodyStrong">{editingTransaction.description}</AppText>
+          <TrackSubscriptionButton
+            charge={{ source: 'BANK', transactionId: editingTransaction.id }}
+            description={editingTransaction.description}
+          />
         </View>
-      )}
+      ) : null}
     </>
   );
 
@@ -1561,19 +1329,10 @@ export function TransactionFormModal({
       {editingTransaction?.type === 'EXPENSE' ? (
         <ReconcileTransfer debit={editingTransaction} accounts={accounts} onDone={onClose} />
       ) : null}
-      {!isDesktop && editingTransaction?.type === 'EXPENSE' && editingTransaction.description?.trim() ? (
-        <View style={styles.subscriptionAction}>
-          <Text style={styles.subscriptionDescription}>{editingTransaction.description}</Text>
-          <TrackSubscriptionButton
-            charge={{ source: 'BANK', transactionId: editingTransaction.id }}
-            description={editingTransaction.description}
-          />
-        </View>
-      ) : null}
     </>
   );
   const title = mode === 'create'
-    ? 'Adicionar transação'
+    ? 'Nova transação'
     : readOnly ? 'Detalhes da transação' : isImported ? 'Editar detalhes' : 'Editar transação';
   const saveLabel = mode === 'create' ? 'Salvar transação' : 'Salvar alterações';
   const onSave = isImported ? saveImportedDetails : handleSave;
@@ -1648,193 +1407,45 @@ export function TransactionFormModal({
     );
   }
 
+  const canDelete = mode === 'edit' && editingTransactionId && !isImported;
+
   return (
-    <Modal
+    <FormModal
       visible
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={closeModal}
+      title={title}
+      error={formError ?? undefined}
+      saving={saving || deletingTransaction}
+      submitLabel={readOnly ? undefined : saveLabel}
+      submitIcon={icon('checkmark', 'check')}
+      cancelLabel={readOnly ? 'Fechar' : 'Cancelar'}
+      overlay={deleteDialog}
+      onSubmit={() => void onSave()}
+      onClose={closeModal}
     >
-      <SafeAreaView style={styles.modalSafeArea}>
-        <KeyboardAvoidingView
-          style={styles.modalKeyboard}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {isImported ? mobileImportedFields : fields}
+      {canDelete ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={handleDelete}
+          disabled={saving || deletingTransaction}
+          style={({ pressed }) => [mobileStyles.delete, pressed && { opacity: 0.6 }]}
         >
-          <View style={styles.modalHeader}>
-            <View style={styles.modalHeaderText}>
-              <Text style={styles.modalEyebrow}>
-                {mode === 'create'
-                  ? 'NOVA MOVIMENTAÇÃO'
-                  : 'DETALHES DA MOVIMENTAÇÃO'}
-              </Text>
-              <Text style={styles.modalTitle}>
-                {title}
-              </Text>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Fechar formulário"
-              onPress={closeModal}
-              disabled={saving}
-              style={styles.closeButton}
-            >
-              <Text style={styles.closeButtonText}>×</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            style={styles.modalScrollView}
-            contentContainerStyle={styles.modalContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {isImported ? importedFields : fields}
-            {feedback}
-
-            {!readOnly ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void onSave()}
-              disabled={saving}
-              style={[styles.saveButton, saving && styles.disabledButton]}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.saveButtonText}>
-                  {saveLabel}
-                </Text>
-              )}
-            </Pressable>
-            ) : null}
-
-            {mode === 'edit' && editingTransactionId && !isImported && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleDelete}
-                disabled={saving || deletingTransaction}
-                style={[
-                  styles.deleteButton,
-                  (saving || deletingTransaction) && styles.disabledButton,
-                ]}
-              >
-                <Text style={styles.deleteButtonText}>
-                  Excluir transação
-                </Text>
-              </Pressable>
-            )}
-
-          </ScrollView>
-
-          {deleteDialog}
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </Modal>
+          <AppText variant="labelStrong" tone="expense">Excluir transação</AppText>
+        </Pressable>
+      ) : null}
+    </FormModal>
   );
 }
 
-const styles = StyleSheet.create({
-  subscriptionAction: {
-    padding: 12,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: mobileColors.border,
-    borderRadius: 14,
-    backgroundColor: mobileColors.surface,
-  },
-  subscriptionDescription: { color: mobileColors.text, fontFamily: mobileFont, fontWeight: '700' },
-  modalSafeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  modalKeyboard: {
-    flex: 1,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  modalHeaderText: {
-    flex: 1,
-  },
-  modalEyebrow: {
-    color: COLORS.secondary,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    marginBottom: 5,
-  },
-  modalTitle: {
-    color: COLORS.text,
-    fontSize: 21,
-    fontWeight: '800',
-  },
-  closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  closeButtonText: {
-    color: COLORS.text,
-    fontSize: 26,
-    lineHeight: 29,
-  },
-  modalScrollView: {
-    flex: 1,
-  },
-  modalContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
-    maxWidth: 700,
-    width: '100%',
-    alignSelf: 'center',
-  },
+const makeStyles = (c: LegacyColors) => {
+  const COLORS = makeCOLORS(c);
+  return StyleSheet.create({
   fieldLabel: {
     color: COLORS.text,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 18,
     marginBottom: 9,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  typeOption: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  typeOptionSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  typeOptionText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  typeOptionTextSelected: {
-    color: '#FFFFFF',
   },
   formInput: {
     backgroundColor: COLORS.surface,
@@ -1928,31 +1539,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: 4,
   },
-  repeatChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  chipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  chipText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  chipTextSelected: {
-    color: '#FFFFFF',
-  },
   switchTrack: {
     width: 46,
     height: 28,
@@ -1982,9 +1568,6 @@ const styles = StyleSheet.create({
   formFeedback: {
     marginTop: 18,
   },
-  desktopRepeatCard: {
-    marginTop: 0,
-  },
   desktopInlineLabel: {
     marginTop: 16,
     marginBottom: 7,
@@ -2001,36 +1584,20 @@ const styles = StyleSheet.create({
   desktopRepeatHint: {
     marginTop: 10,
   },
-  saveButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 24,
-    minHeight: 50,
-  },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  deleteButton: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.expense,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
   deleteButtonText: {
     color: COLORS.expense,
     fontSize: 13,
     fontWeight: '700',
   },
+});
+};
+
+const mobileStyles = StyleSheet.create({
+  field: { marginBottom: space.lg },
+  numeric: { fontVariant: ['tabular-nums'] },
+  readOnlyLine: { marginBottom: space.sm },
+  delete: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginBottom: space.sm },
+  repeat: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg },
+  repeatText: { flex: 1, minWidth: 0, gap: 2 },
+  subscription: { marginBottom: space.lg, padding: space.md, gap: space.sm, borderWidth: 1, borderRadius: 10 },
 });

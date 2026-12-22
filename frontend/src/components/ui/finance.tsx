@@ -159,14 +159,26 @@ export function IconButton({
   );
 }
 
-export function PrimaryButton({ label, onPress, iconName = ICONS.add }: { label: string; onPress: () => void; iconName?: IconName }) {
+export function PrimaryButton({
+  label,
+  onPress,
+  iconName = ICONS.add,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  iconName?: IconName;
+  disabled?: boolean;
+}) {
   const styles = useFinanceStyles();
   const { colors } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, busy: !!disabled }}
       onPress={onPress}
-      style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.85 }]}
+      disabled={disabled}
+      style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.85 }, disabled && { opacity: 0.6 }]}
     >
       <SymbolView name={iconName} size={18} tintColor={colors.onPrimary} />
       <AppText variant="bodyStrong" tone="onPrimary">{label}</AppText>
@@ -326,6 +338,7 @@ export function TransactionRow({
   first,
   onPress,
   accessory,
+  direction,
 }: {
   title: string;
   detail: string;
@@ -337,10 +350,14 @@ export function TransactionRow({
   first: boolean;
   onPress?: () => void;
   accessory?: ReactNode;
+  /** Transferência vista de uma conta: entrou nela ou saiu dela. Só muda o sinal. */
+  direction?: 'in' | 'out';
 }) {
   const styles = useFinanceStyles();
   const show = useMoney();
   const tone = type === 'INCOME' ? 'income' : type === 'EXPENSE' ? 'expense' : 'default';
+  const transferSign = type === 'TRANSFER' && direction ? (direction === 'in' ? '+ ' : '− ') : '';
+  const amountText = show(transferSign + signedMoney(amount, type, currency));
   const content = (
     <>
       <RowIcon name={iconName} />
@@ -351,7 +368,7 @@ export function TransactionRow({
         </View>
         <AppText variant="label" tone="secondary" numberOfLines={1}>{detail}</AppText>
       </View>
-      <AppText variant="bodyStrong" tone={tone} numeric>{show(signedMoney(amount, type, currency))}</AppText>
+      <AppText variant="bodyStrong" tone={tone} numeric>{amountText}</AppText>
       {accessory}
     </>
   );
@@ -359,7 +376,7 @@ export function TransactionRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${show(signedMoney(amount, type, currency))}`}
+      accessibilityLabel={`${title}, ${amountText}`}
       onPress={onPress}
       style={({ pressed }) => [styles.listRow, !first && styles.listRowBorder, pressed && { opacity: 0.7 }]}
     >

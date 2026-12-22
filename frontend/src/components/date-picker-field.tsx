@@ -14,16 +14,18 @@ import {
   formatDateParts,
   parseLocalDate,
 } from '@/utils/date-time';
+import type { LegacyColors } from '@/constants/design-tokens';
+import { useLegacyThemedStyles } from '@/contexts/theme-context';
 
-const COLORS = {
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E7F0E9',
-  text: '#202720',
-  secondary: '#747C73',
-  border: '#E7E9E2',
-  overlay: 'rgba(32, 39, 32, 0.45)',
-};
+const makeCOLORS = (c: LegacyColors) => ({
+  surface: c.surface,
+  primary: c.primary,
+  primaryLight: c.primarySoft,
+  text: c.text,
+  secondary: c.textSecondary,
+  border: c.border,
+  overlay: c.overlay,
+});
 
 export interface DatePickerFieldProps {
   /** Data atual no formato `DD/MM/AAAA`. */
@@ -45,6 +47,8 @@ export default function DatePickerField(
       accessibilityLabel = 'Selecionar data',
     }: DatePickerFieldProps,
 ) {
+  const { styles, desktopColors: themeColors } = useLegacyThemedStyles(makeStyles);
+  const COLORS = makeCOLORS(themeColors);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [draft, setDraft] = useState<Date>(new Date());
 
@@ -158,13 +162,15 @@ export default function DatePickerField(
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: LegacyColors) => {
+  const COLORS = makeCOLORS(c);
+  return StyleSheet.create({
   field: {
-    minHeight: 48,
-    backgroundColor: COLORS.surface,
+    minHeight: 44,
+    backgroundColor: c.background,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 13,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 13,
     flexDirection: 'row',
@@ -222,3 +228,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+};

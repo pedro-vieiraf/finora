@@ -3,11 +3,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -32,28 +29,14 @@ import { useAccounts } from '@/contexts/accounts-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { useTransactions } from '@/contexts/transactions-context';
 import { createUuid } from '@/utils/uuid';
+import { layout, space, typography, type Palette } from '@/constants/design-tokens';
+import { useAppTheme } from '@/contexts/theme-context';
+import { AppText } from '@/components/ui/app-text';
+import { ICONS, IconButton, PrimaryButton, SecondaryButton, icon, money, useMoney } from '@/components/ui/finance';
+import { FormHint, FormInput, FormLabel, FormNote, OptionList, useInputStyle } from '@/components/ui/form-modal';
+import { FilterChips } from '@/components/ui/search-field';
 
 type FormType = TransactionType;
-
-const COLORS = {
-  background: '#F7F7F2',
-  surface: '#FFFFFF',
-  primary: '#1F5B45',
-  primaryLight: '#E5F0E9',
-  text: '#202820',
-  secondary: '#69736B',
-  border: '#E1E5DE',
-  danger: '#B42318',
-  income: '#237A4B',
-  expense: '#B5473C',
-};
-
-function formatMoney(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
-}
 
 type FormFeedback = {
   variant: 'error' | 'warning';
@@ -62,6 +45,10 @@ type FormFeedback = {
 };
 
 export default function NewTransactionScreen() {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const inputStyle = useInputStyle();
+  const mask = useMoney();
   const router = useRouter();
   const { showToast } = useFeedback();
   const { createTransaction, refreshTransactions } = useTransactions();
@@ -361,13 +348,19 @@ export default function NewTransactionScreen() {
     }
   }
 
+  const blocked =
+    activeAccounts.length === 0 || (type === 'TRANSFER' && availableDestinations.length === 0);
+  const accountOption = (account: Account) => ({
+    value: account.id,
+    label: account.name,
+    detail: `${account.type === 'CHECKING' ? 'Conta corrente' : 'Poupança'} · ${mask(money(account.balance))}`,
+  });
+
   if (loadingOptions) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>
-          Carregando contas e categorias...
-        </Text>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <AppText tone="secondary">Carregando contas e categorias</AppText>
       </View>
     );
   }
@@ -375,665 +368,162 @@ export default function NewTransactionScreen() {
   if (loadError) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorTitle}>
-          Não foi possível carregar os dados
-        </Text>
-        <Text style={styles.errorText}>{loadError}</Text>
-
-        <Pressable
-          style={styles.primaryButton}
-          onPress={retryLoadOptions}
-        >
-          <Text style={styles.primaryButtonText}>Tentar novamente</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.cancelButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.cancelButtonText}>Voltar</Text>
-        </Pressable>
+        <AppText variant="heading">Não foi possível carregar os dados</AppText>
+        <AppText tone="secondary" style={styles.centeredText}>{loadError}</AppText>
+        <View style={styles.actions}>
+          <SecondaryButton label="Voltar" onPress={() => router.back()} />
+          <PrimaryButton label="Tentar de novo" iconName={ICONS.refresh} onPress={retryLoadOptions} />
+        </View>
       </View>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={() => router.back()}
-            style={styles.backButton}
-            disabled={submitting}
-          >
-            <Text style={styles.backButtonText}>‹</Text>
-          </Pressable>
-
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>MOVIMENTAÇÕES</Text>
-            <Text style={styles.title}>Nova transação</Text>
-            <Text style={styles.subtitle}>
-              Registre uma movimentação financeira.
-            </Text>
-          </View>
+          <IconButton name={ICONS.previous} label="Voltar" onPress={() => router.back()} disabled={submitting} />
         </View>
+        <AppText variant="title" accessibilityRole="header">Nova transação</AppText>
+        <AppText tone="secondary" style={styles.subtitle}>Registre uma receita, despesa ou transferência.</AppText>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>Tipo de transação</Text>
+        <FilterChips
+          options={TYPE_OPTIONS}
+          value={type}
+          onChange={(next) => {
+            if (!submitting) changeType(next);
+          }}
+          style={styles.field}
+        />
 
-          <View style={styles.typeSelector}>
-            <TypeButton
-              label="Despesa"
-              selected={type === 'EXPENSE'}
-              onPress={() => changeType('EXPENSE')}
-              disabled={submitting}
-            />
-            <TypeButton
-              label="Receita"
-              selected={type === 'INCOME'}
-              onPress={() => changeType('INCOME')}
-              disabled={submitting}
-            />
-            <TypeButton
-              label="Transferência"
-              selected={type === 'TRANSFER'}
-              onPress={() => changeType('TRANSFER')}
-              disabled={submitting}
-            />
-          </View>
+        <FormLabel>Valor</FormLabel>
+        <CurrencyInput
+          accessibilityLabel="Valor da transação em reais"
+          value={amount}
+          onChangeValue={setAmount}
+          style={[inputStyle, styles.amount]}
+          editable={!submitting}
+        />
 
-          <Text style={styles.label}>Valor</Text>
+        <FormLabel>Descrição (opcional)</FormLabel>
+        <FormInput
+          value={description}
+          onChangeText={setDescription}
+          placeholder={
+            type === 'INCOME'
+              ? 'Ex.: Salário'
+              : type === 'TRANSFER'
+                ? 'Ex.: Transferência para reserva'
+                : 'Ex.: Compras no supermercado'
+          }
+          editable={!submitting}
+          maxLength={200}
+        />
 
-          <View style={styles.amountContainer}>
-            <Text style={styles.currencyPrefix}>R$</Text>
-            <CurrencyInput
-              accessibilityLabel="Valor da transação em reais"
-              value={amount}
-              onChangeValue={setAmount}
-              showCurrencySymbol={false}
-              style={styles.amountInput}
-              editable={!submitting}
-            />
-          </View>
-
-          <Text style={styles.helperText}>
-            {amount > 0
-              ? formatMoney(amount)
-              : 'Informe o valor em reais.'}
-          </Text>
-
-          <Text style={styles.label}>Descrição (opcional)</Text>
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder={
-              type === 'INCOME'
-                ? 'Ex.: Salário'
-                : type === 'TRANSFER'
-                  ? 'Ex.: Transferência para reserva'
-                  : 'Ex.: Compras no supermercado'
-            }
-            placeholderTextColor="#A0A8A0"
-            style={styles.input}
-            editable={!submitting}
-            maxLength={200}
-          />
-
-          <Text style={styles.label}>Conta de origem</Text>
-          {activeAccounts.length === 0 ? (
-            <Text style={styles.warningText}>
-              Você precisa ter uma conta ativa para criar uma transação.
-            </Text>
-          ) : (
-            <View style={styles.optionsList}>
-              {activeAccounts.map((account) => (
-                <OptionButton
-                  key={account.id}
-                  label={account.name}
-                  detail={`${account.type === 'CHECKING' ? 'Conta corrente' : 'Poupança'} · ${formatMoney(account.balance)}`}
-                  selected={accountId === account.id}
-                  onPress={() => {
-                    setAccountId(account.id);
-
-                    if (destinationAccountId === account.id) {
-                      setDestinationAccountId('');
-                    }
-                  }}
-                  disabled={submitting}
-                />
-              ))}
-            </View>
-          )}
-
-          {type === 'TRANSFER' && (
-            <>
-              <Text style={styles.label}>Conta de destino</Text>
-
-              {availableDestinations.length === 0 ? (
-                <Text style={styles.warningText}>
-                  Você precisa de outra conta ativa para fazer uma transferência.
-                </Text>
-              ) : (
-                <View style={styles.optionsList}>
-                  {availableDestinations.map((account) => (
-                    <OptionButton
-                      key={account.id}
-                      label={account.name}
-                      detail={`${account.type === 'CHECKING' ? 'Conta corrente' : 'Poupança'} · ${formatMoney(account.balance)}`}
-                      selected={destinationAccountId === account.id}
-                      onPress={() => setDestinationAccountId(account.id)}
-                      disabled={submitting}
-                    />
-                  ))}
-                </View>
-              )}
-            </>
-          )}
-
-          {type !== 'TRANSFER' && (
-            <>
-              <Text style={styles.label}>Categoria (opcional)</Text>
-
-              {categories.length === 0 ? (
-                <Text style={styles.helperText}>
-                  Nenhuma categoria cadastrada.
-                </Text>
-              ) : (
-                <View style={styles.categoryList}>
-                  <CategoryButton
-                    label="Sem categoria"
-                    selected={!categoryId}
-                    onPress={() => setCategoryId('')}
-                    disabled={submitting}
-                  />
-
-                  {categories.map((category) => (
-                    <CategoryButton
-                      key={category.id}
-                      label={category.name}
-                      selected={categoryId === category.id}
-                      onPress={() => setCategoryId(category.id)}
-                      disabled={submitting}
-                    />
-                  ))}
-                </View>
-              )}
-            </>
-          )}
-
-          <View style={styles.notice}>
-            <Text style={styles.noticeTitle}>Efeito no saldo</Text>
-            <Text style={styles.noticeText}>
-              Transferências movimentam as duas contas. O resumo mantém os valores de receita e despesa.
-            </Text>
-          </View>
-
-          {formFeedback ? (
-            <InlineFeedback
-              variant={formFeedback.variant}
-              title={formFeedback.title}
-              message={formFeedback.message}
-              style={styles.formFeedback}
-            />
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: submitting }}
-            onPress={handleSubmit}
-            disabled={
-              submitting ||
-              activeAccounts.length === 0 ||
-              (type === 'TRANSFER' && availableDestinations.length === 0)
-            }
-            style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && styles.buttonPressed,
-              (submitting ||
-                activeAccounts.length === 0 ||
-                (type === 'TRANSFER' &&
-                  availableDestinations.length === 0)) &&
-                styles.buttonDisabled,
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryButtonText}>
-                Salvar transação
-              </Text>
-            )}
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.back()}
+        <FormLabel>{type === 'TRANSFER' ? 'Sai da conta' : 'Conta'}</FormLabel>
+        {activeAccounts.length === 0 ? (
+          <FormHint warning>Você precisa ter uma conta ativa para criar uma transação.</FormHint>
+        ) : (
+          <OptionList
+            options={activeAccounts.map(accountOption)}
+            value={accountId}
+            onChange={(id) => {
+              setAccountId(id);
+              if (destinationAccountId === id) setDestinationAccountId('');
+            }}
             disabled={submitting}
-            style={styles.cancelButton}
-          >
-            <Text style={styles.cancelButtonText}>Cancelar</Text>
-          </Pressable>
+          />
+        )}
+
+        {type === 'TRANSFER' ? (
+          <>
+            <FormLabel>Entra na conta</FormLabel>
+            {availableDestinations.length === 0 ? (
+              <FormHint warning>Você precisa de outra conta ativa para transferir.</FormHint>
+            ) : (
+              <OptionList
+                options={availableDestinations.map(accountOption)}
+                value={destinationAccountId}
+                onChange={setDestinationAccountId}
+                disabled={submitting}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <FormLabel>Categoria (opcional)</FormLabel>
+            {categories.length === 0 ? (
+              <FormHint>Nenhuma categoria cadastrada.</FormHint>
+            ) : (
+              <FilterChips
+                options={[{ value: '', label: 'Sem categoria' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+                value={categoryId}
+                onChange={(id) => {
+                  if (!submitting) setCategoryId(id);
+                }}
+                style={styles.field}
+              />
+            )}
+          </>
+        )}
+
+        <FormNote title="Efeito no saldo">
+          Transferências movimentam as duas contas. O resumo mantém os valores de receita e despesa.
+        </FormNote>
+
+        {formFeedback ? (
+          <InlineFeedback
+            variant={formFeedback.variant}
+            title={formFeedback.title}
+            message={formFeedback.message}
+            style={styles.field}
+          />
+        ) : null}
+
+        <View style={styles.actions}>
+          <SecondaryButton label="Cancelar" onPress={() => router.back()} disabled={submitting} />
+          <PrimaryButton
+            label={submitting ? 'Salvando' : 'Salvar transação'}
+            iconName={icon('checkmark', 'check')}
+            onPress={handleSubmit}
+            disabled={submitting || blocked}
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function TypeButton({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.typeButton,
-        selected && styles.typeButtonSelected,
-        disabled && styles.buttonDisabled,
-      ]}
-    >
-      <Text
-        style={[
-          styles.typeButtonText,
-          selected && styles.typeButtonTextSelected,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
+const TYPE_OPTIONS: { label: string; value: FormType }[] = [
+  { label: 'Despesa', value: 'EXPENSE' },
+  { label: 'Receita', value: 'INCOME' },
+  { label: 'Transferência', value: 'TRANSFER' },
+];
+
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: {
+      paddingHorizontal: layout.mobilePadding,
+      paddingTop: 18,
+      paddingBottom: 40,
+      maxWidth: 720,
+      width: '100%',
+      alignSelf: 'center',
+    },
+    centered: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.xxl,
+      backgroundColor: colors.background,
+    },
+    centeredText: { textAlign: 'center' },
+    header: { marginLeft: -space.sm, marginBottom: space.md },
+    subtitle: { marginTop: space.xs, marginBottom: space.xl },
+    field: { marginBottom: space.lg },
+    amount: { minHeight: 56, fontFamily: typography.amount.fontFamily, fontSize: typography.amount.fontSize, fontVariant: ['tabular-nums'] },
+    actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+  });
 }
-
-function OptionButton({
-  label,
-  detail,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  detail: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.optionButton,
-        selected && styles.optionButtonSelected,
-      ]}
-    >
-      <View style={styles.optionTextContainer}>
-        <Text style={styles.optionLabel}>{label}</Text>
-        <Text style={styles.optionDetail}>{detail}</Text>
-      </View>
-
-      <View
-        style={[
-          styles.radio,
-          selected && styles.radioSelected,
-        ]}
-      >
-        {selected && <View style={styles.radioDot} />}
-      </View>
-    </Pressable>
-  );
-}
-
-function CategoryButton({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.categoryButton,
-        selected && styles.categoryButtonSelected,
-      ]}
-    >
-      <Text
-        style={[
-          styles.categoryButtonText,
-          selected && styles.categoryButtonTextSelected,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 40,
-    maxWidth: 720,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: COLORS.background,
-  },
-  loadingText: {
-    marginTop: 14,
-    color: COLORS.secondary,
-    fontSize: 14,
-  },
-  errorTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  errorText: {
-    marginTop: 10,
-    marginBottom: 20,
-    color: COLORS.secondary,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 22,
-  },
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 13,
-  },
-  backButtonText: {
-    fontSize: 32,
-    lineHeight: 36,
-    color: COLORS.primary,
-    marginTop: -4,
-  },
-  headerText: {
-    flex: 1,
-  },
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.primary,
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 27,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  subtitle: {
-    marginTop: 4,
-    fontSize: 13,
-    lineHeight: 19,
-    color: COLORS.secondary,
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  label: {
-    marginTop: 20,
-    marginBottom: 9,
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  typeSelector: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  typeButton: {
-    flexGrow: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-  },
-  typeButtonSelected: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary,
-  },
-  typeButtonText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  typeButtonTextSelected: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-  amountContainer: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 14,
-    backgroundColor: '#FCFCFA',
-  },
-  currencyPrefix: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: COLORS.primary,
-    marginRight: 10,
-  },
-  amountInput: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 14,
-    fontVariant: ['tabular-nums'],
-    fontSize: 29,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  helperText: {
-    marginTop: 7,
-    fontSize: 12,
-    color: COLORS.secondary,
-    lineHeight: 18,
-  },
-  input: {
-    minHeight: 50,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    fontSize: 14,
-    color: COLORS.text,
-    backgroundColor: '#FCFCFA',
-  },
-  optionsList: {
-    gap: 9,
-  },
-  optionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 66,
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  optionButtonSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-  },
-  optionTextContainer: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  optionLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  optionDetail: {
-    marginTop: 4,
-    fontSize: 12,
-    color: COLORS.secondary,
-  },
-  radio: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: '#AAB4AA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioSelected: {
-    borderColor: COLORS.primary,
-  },
-  radioDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: COLORS.primary,
-  },
-  categoryList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  categoryButton: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-    backgroundColor: COLORS.surface,
-  },
-  categoryButtonSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-  },
-  categoryButtonText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.secondary,
-  },
-  categoryButtonTextSelected: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-  warningText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: COLORS.danger,
-  },
-  notice: {
-    marginTop: 24,
-    padding: 14,
-    borderRadius: 13,
-    backgroundColor: '#F2F5EF',
-  },
-  noticeTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primary,
-    marginBottom: 5,
-  },
-  noticeText: {
-    fontSize: 12,
-    lineHeight: 19,
-    color: COLORS.secondary,
-  },
-  formFeedback: {
-    marginTop: 22,
-  },
-  primaryButton: {
-    marginTop: 14,
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  buttonPressed: {
-    opacity: 0.82,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  cancelButton: {
-    marginTop: 10,
-    minHeight: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
-  },
-  cancelButtonText: {
-    color: COLORS.secondary,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
