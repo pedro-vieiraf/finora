@@ -15,7 +15,7 @@ import {
   getTrackedSubscriptions, removeTrackedSubscription, type TrackedSubscription,
 } from '@/services/tracked-subscriptions-api';
 import { maskMoney } from '@/utils/privacy';
-import { summarizeRecurrences, sumMonthlySubscriptions } from '@/utils/recurrence-summary';
+import { isInterruptedSubscription, summarizeRecurrences, sumMonthlySubscriptions } from '@/utils/recurrence-summary';
 
 /** Cobranças recorrentes que o Open Finance acompanha, recarregadas ao focar a tela. */
 export function useTrackedSubscriptions() {
@@ -24,18 +24,19 @@ export function useTrackedSubscriptions() {
   const [loaded, setLoaded] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    void getTrackedSubscriptions().then((loaded) => {
-      if (!active) return;
-      setSubscriptions(loaded);
+  const refresh = useCallback(async () => {
+    try {
+      setSubscriptions(await getTrackedSubscriptions());
       setLoaded(true);
       setUnavailable(false);
-    }).catch(() => {
-      if (active) setUnavailable(true);
-    });
-    return () => { active = false; };
-  }, []));
+    } catch {
+      setUnavailable(true);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    void refresh();
+  }, [refresh]));
 
   async function stopTracking(id: string) {
     try {
@@ -46,15 +47,18 @@ export function useTrackedSubscriptions() {
     }
   }
 
-  return { subscriptions, loaded, unavailable, stopTracking };
+  return { subscriptions, loaded, unavailable, refresh, stopTracking };
 }
 
-export function TrackedSubscriptionsSection({ desktop = false }: { desktop?: boolean }) {
+export function TrackedSubscriptionsSection({ tracked, desktop = false }: {
+  tracked: ReturnType<typeof useTrackedSubscriptions>;
+  desktop?: boolean;
+}) {
   const font = { fontFamily: desktop ? desktopFont : mobileFont };
   const { styles } = useLegacyThemedStyles(makeStyles);
   const { hidden } = usePrivacy();
   const { recurrences, loading: loadingManual, error: manualError } = useRecurrences();
-  const { subscriptions, loaded, unavailable, stopTracking } = useTrackedSubscriptions();
+  const { subscriptions, loaded, unavailable, stopTracking } = tracked;
 
   const { monthlyExpenseTotal } = summarizeRecurrences(recurrences);
   const total = sumMonthlySubscriptions(monthlyExpenseTotal, subscriptions);
@@ -91,7 +95,11 @@ export function TrackedSubscriptionsSection({ desktop = false }: { desktop?: boo
               {maskMoney(formatCurrency(item.amount, item.currency), hidden)}
             </Text>
           </View>
-          <Text style={[styles.next, font]}>Próxima prevista · {formatRecurrenceDate(item.nextChargeDate)}</Text>
+          {isInterruptedSubscription(item) ? (
+            <Text style={[styles.meta, font]}>Sem cobrança recente, fora do total</Text>
+          ) : (
+            <Text style={[styles.next, font]}>Próxima prevista · {formatRecurrenceDate(item.nextChargeDate)}</Text>
+          )}
           <Text style={[styles.meta, font]}>Última cobrança · {formatRecurrenceDate(item.lastChargeDate)}</Text>
           {!item.sourceAvailable ? <Text style={[styles.meta, font]}>Cobranças ainda não atualizadas</Text> : null}
           <Pressable accessibilityRole="button" onPress={() => void stopTracking(item.id)} style={styles.button}>

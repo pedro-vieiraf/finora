@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/finance';
 import { space } from '@/constants/design-tokens';
 import { useAppTheme } from '@/contexts/theme-context';
-import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import type { OpenFinanceBillEntry, OpenFinanceCard } from '@/services/open-finance-card-bills-api';
 import { formatDescriptionForDisplay } from '@/utils/display-text';
 
@@ -38,11 +37,14 @@ function purchaseDetail({ entry, card }: Purchase) {
  * movimentações das contas porque não mexem no saldo, só na fatura.
  */
 export function CardPurchasesSection({
+  cards,
+  error,
   matches,
 }: {
+  cards: OpenFinanceCard[];
+  error: boolean;
   matches: (entry: OpenFinanceBillEntry, card: OpenFinanceCard) => boolean;
 }) {
-  const { cards, error } = useOpenFinanceCardBills();
   const { colors } = useAppTheme();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 

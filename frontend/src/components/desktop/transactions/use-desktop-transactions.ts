@@ -32,7 +32,7 @@ export function useDesktopTransactions() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
-  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
+  const { cards, cardsError, refreshCards, spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -222,6 +222,8 @@ export function useDesktopTransactions() {
     accountsError ?? transactionsError ?? categoriesError;
 
   return {
+    cards,
+    cardsError,
     accounts,
     activeAccounts,
     categories,
@@ -234,7 +236,8 @@ export function useDesktopTransactions() {
     isInitialLoading,
     refreshing,
     errorMessage,
-    refreshAll,
+    // Os cartões já recarregam ao focar a tela; aqui é o pedido explícito.
+    refreshAll: async () => { await Promise.all([refreshAll(), refreshCards()]); },
     query,
     setQuery: changeQuery,
     period,

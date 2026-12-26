@@ -465,6 +465,8 @@ export function DesktopTransactions() {
   const { deleteTransaction } = useTransactions();
 
   const {
+    cards,
+    cardsError,
     accounts,
     activeAccounts,
     categories,
@@ -804,7 +806,7 @@ export function DesktopTransactions() {
       ) : null}
 
       {(type === 'all' || type === 'expense') && categoryId === 'all' ? (
-        <CardPurchasesSection matches={(entry, card) => {
+        <CardPurchasesSection cards={cards} error={cardsError} matches={(entry, card) => {
           if (!entry.date || (accountId !== 'all' && !accounts.some(
             (account) => account.id === accountId && account.name === card.bankName,
           ))) return false;

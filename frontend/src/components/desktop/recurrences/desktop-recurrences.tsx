@@ -32,7 +32,7 @@ import {
   frequencyLabel,
   recurrenceDescription,
 } from '@/components/recurrences/recurrence-utils';
-import { TrackedSubscriptionsSection } from '@/components/recurrences/tracked-subscriptions-section';
+import { TrackedSubscriptionsSection, useTrackedSubscriptions } from '@/components/recurrences/tracked-subscriptions-section';
 import { useAccounts } from '@/contexts/accounts-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
@@ -41,6 +41,7 @@ import { getCategories, type Category } from '@/services/categories-api';
 import type { Recurrence } from '@/services/recurrences-api';
 import {
   filterRecurrences,
+  countTrackedSubscriptions,
   summarizeRecurrences,
   type RecurrenceStatusFilter,
 } from '@/utils/recurrence-summary';
@@ -423,6 +424,9 @@ export function DesktopRecurrences() {
     () => summarizeRecurrences(recurrences),
     [recurrences],
   );
+  const tracked = useTrackedSubscriptions();
+  const trackedCount = countTrackedSubscriptions(tracked.subscriptions);
+  const fixedCount = summary.totalCount + tracked.subscriptions.length;
 
   const filteredRecurrences = useMemo(
     () =>
@@ -448,17 +452,17 @@ export function DesktopRecurrences() {
     {
       key: 'active',
       label: 'Fixos ativos',
-      value: String(summary.activeCount),
+      value: String(summary.activeCount + trackedCount.active),
       hint:
-        summary.totalCount === 1
-          ? '1 fixo cadastrado'
-          : `${summary.totalCount} fixos cadastrados`,
+        fixedCount === 1
+          ? '1 fixo no total'
+          : `${fixedCount} fixos no total`,
       icon: 'recurrence' as const,
     },
     {
       key: 'upcoming',
       label: 'Próximas ocorrências',
-      value: String(summary.upcomingCount),
+      value: String(summary.upcomingCount + trackedCount.upcoming),
       hint: `Ativas nos próximos ${summary.upcomingWindowDays} dias`,
       icon: 'clock' as const,
     },
@@ -633,7 +637,7 @@ export function DesktopRecurrences() {
             accessibilityRole="button"
             accessibilityLabel="Atualizar fixos"
             disabled={refreshing}
-            onPress={() => void loadScreenData()}
+            onPress={() => void Promise.all([loadScreenData(), tracked.refresh()])}
             style={({ pressed }) => [
               styles.refreshButton,
               pressed && styles.refreshButtonPressed,
@@ -670,7 +674,7 @@ export function DesktopRecurrences() {
         </View>
       </View>
 
-      <TrackedSubscriptionsSection desktop />
+      <TrackedSubscriptionsSection tracked={tracked} desktop />
 
       <View style={styles.summaryGrid}>
         {summaryCards.map((card) => (

@@ -68,7 +68,7 @@ export function TransactionsMobileView() {
     refreshTransactions,
   } = useOperationalTransactions();
 
-  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
+  const { cards, cardsError, refreshCards, spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -108,7 +108,7 @@ export function TransactionsMobileView() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([load(), refreshCards()]);
     setRefreshing(false);
   };
 
@@ -303,6 +303,8 @@ export function TransactionsMobileView() {
 
         {filter === 'ALL' || filter === 'EXPENSE' ? (
           <CardPurchasesSection
+            cards={cards}
+            error={cardsError}
             matches={(entry, card) =>
               !!entry.date &&
               localDateKey(entry.date).startsWith(monthKey) &&

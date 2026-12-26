@@ -166,11 +166,40 @@ export function summarizeRecurrences(
   };
 }
 
+type TrackedCharge = { amount: number; currency: string; nextChargeDate: string; sourceAvailable: boolean };
+
+/** Folga para o banco confirmar a cobrança antes de considerá-la interrompida. */
+const CHARGE_GRACE_DAYS = 10;
+
+/** A cobrança esperada não veio. Sem dados atualizados do banco, nada é concluído. */
+export function isInterruptedSubscription(
+  { nextChargeDate, sourceAvailable }: Pick<TrackedCharge, 'nextChargeDate' | 'sourceAvailable'>,
+  today = new Date(),
+) {
+  const expected = parseIsoLocalDate(nextChargeDate);
+  return sourceAvailable && expected !== null
+    && addDays(expected, CHARGE_GRACE_DAYS) < startOfLocalDay(today);
+}
+
+export function countTrackedSubscriptions(tracked: readonly TrackedCharge[], today = new Date()) {
+  const windowStart = startOfLocalDay(today);
+  const windowEnd = addDays(windowStart, UPCOMING_WINDOW_DAYS);
+
+  return {
+    active: tracked.filter((charge) => !isInterruptedSubscription(charge, today)).length,
+    upcoming: tracked.filter(({ nextChargeDate }) => {
+      const expected = parseIsoLocalDate(nextChargeDate);
+      return expected !== null && expected >= windowStart && expected <= windowEnd;
+    }).length,
+  };
+}
+
 export function sumMonthlySubscriptions(
   manualTotal: number,
-  tracked: readonly { amount: number; currency: string }[],
+  tracked: readonly TrackedCharge[],
+  today = new Date(),
 ): number {
-  return tracked.reduce(
+  return tracked.filter((charge) => !isInterruptedSubscription(charge, today)).reduce(
     (cents, charge) => cents + (charge.currency === 'BRL' ? Math.round(charge.amount * 100) : 0),
     Math.round(manualTotal * 100),
   ) / 100;

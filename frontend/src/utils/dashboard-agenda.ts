@@ -3,6 +3,7 @@ import type { CreditCardInvoice } from '../services/credit-card-invoices-api';
 import type { OpenFinanceCard } from '../services/open-finance-card-bills-api';
 import type { Recurrence } from '../services/recurrences-api';
 import type { TrackedSubscription } from '../services/tracked-subscriptions-api';
+import type { UnpaidClosedBill } from './open-finance-card-bills';
 
 export type AgendaKind = 'income' | 'expense' | 'bill';
 
@@ -36,6 +37,7 @@ export type AgendaSources = {
   subscriptions: TrackedSubscription[];
   invoices: { card: CreditCard; invoice: CreditCardInvoice }[];
   connectedCards: OpenFinanceCard[];
+  closedBills: UnpaidClosedBill[];
 };
 
 export const AGENDA_DAYS = 30;
@@ -120,11 +122,29 @@ export function buildAgenda(
     });
   }
 
+  for (const { card, bill, remaining } of sources.closedBills) {
+    if (!inWindow(bill.dueDate)) continue;
+    items.push({
+      id: `closed-bill:${bill.id}`,
+      date: bill.dueDate,
+      title: `Fatura ${card.bankName}`,
+      detail: 'Fechada',
+      amount: remaining,
+      currency: bill.currency ?? card.currency ?? 'BRL',
+      kind: 'bill',
+      estimated: false,
+      accountId: null,
+      affectsCash: true,
+    });
+  }
+
   for (const card of sources.connectedCards) {
     if (!inWindow(card.nextDueDate)) continue;
     const month = card.nextCycle ?? card.nextDueDate?.slice(0, 7);
     const forecast = card.forecasts?.find((item) => item.month === month);
-    const amount = forecast?.total ?? card.openBalance;
+    // O saldo em aberto já inclui a fatura fechada, listada acima.
+    const hasClosedBill = sources.closedBills.some((item) => item.card.id === card.id);
+    const amount = forecast?.total ?? (hasClosedBill ? null : card.openBalance);
     if (amount == null) continue;
     items.push({
       id: `connected:${card.id}`,
