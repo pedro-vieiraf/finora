@@ -31,10 +31,6 @@ public final class ConnectedCardExpenses {
   private static Expense toExpense(PluggyClient.Transaction transaction, String cardCurrency) {
     String currency = transaction.currencyCode() == null ? cardCurrency : transaction.currencyCode();
     BigDecimal amount = transaction.amount().abs();
-    if (cardCurrency != null && !cardCurrency.equals(currency) && transaction.amountInAccountCurrency() != null) {
-      amount = transaction.amountInAccountCurrency().abs();
-      currency = cardCurrency;
-    }
     return new Expense(transaction.id(), expenseDate(transaction), transaction.description(),
         "CREDIT".equals(transaction.type()) ? amount.negate() : amount, currency);
   }

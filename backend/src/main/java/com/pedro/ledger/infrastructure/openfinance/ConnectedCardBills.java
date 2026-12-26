@@ -105,7 +105,8 @@ public class ConnectedCardBills {
     var end = today.plusMonths(6);
     var page = client.listTransactions(card.id(), cutoff, end);
     while (true) {
-      for (var transaction : page.results()) {
+      for (var original : page.results()) {
+        var transaction = original.inCurrency(card.currencyCode());
         transactions.merge(transaction.id(), transaction,
             (prior, latest) -> "POSTED".equals(prior.status()) ? prior : latest);
         var metadata = transaction.creditCardMetadata();
