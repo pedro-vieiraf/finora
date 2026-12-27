@@ -39,12 +39,13 @@ import {
   type TransactionFormMode,
 } from '@/components/transactions/transaction-form-modal';
 import { useFeedback } from '@/contexts/feedback-context';
-import { CardPurchasesSection } from '@/components/transactions/card-purchases-section';
+import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { AppText } from '@/components/ui/app-text';
 import {
   ICONS as FINANCE_ICONS,
   money,
   MonthFigures,
+  MonthSwitcher,
   PrimaryButton,
   RowIcon,
   SecondaryButton,
@@ -52,7 +53,6 @@ import {
   transactionIcon,
 } from '@/components/ui/finance';
 import { formatDescriptionForDisplay } from '@/utils/display-text';
-import { getPeriodBounds } from '@/utils/desktop-transaction-filters';
 import { useTransactions } from '@/contexts/transactions-context';
 import type { TransactionType } from '@/services/transactions-api';
 import { layout, radius, space, type LegacyColors } from '@/constants/design-tokens';
@@ -304,10 +304,12 @@ function FilterSelect({
 
 function TransactionRow({
   transaction,
+  isBillPayment,
   isLast,
   onOpenMenu,
 }: {
   transaction: DesktopTransaction;
+  isBillPayment: boolean;
   isLast: boolean;
   onOpenMenu: (
     event: GestureResponderEvent,
@@ -315,11 +317,15 @@ function TransactionRow({
   ) => void;
 }) {
   const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
-  const tone = makeTones(desktopColors)[transaction.type];
+  // Estorno devolve dinheiro; pagamento de fatura sai da conta, mas não é despesa.
+  const tones = makeTones(desktopColors);
+  const tone = isBillPayment
+    ? { ...tones.TRANSFER, prefix: '− ' }
+    : tones[transaction.amount < 0 ? 'INCOME' : transaction.type];
   const { hidden } = usePrivacy();
   const amount = maskMoney(
     `${tone.prefix}${formatCurrency(
-      transaction.amount,
+      Math.abs(transaction.amount),
       transaction.currency,
     )}`,
     hidden,
@@ -333,12 +339,18 @@ function TransactionRow({
       </View>
 
       <View style={styles.descriptionCell}>
-        <RowIcon name={transactionIcon(transaction.type, transaction.categoryId ? transaction.category : null)} />
+        <RowIcon
+          name={transaction.card
+            ? FINANCE_ICONS.card
+            : transactionIcon(transaction.type, transaction.categoryId ? transaction.category : null)}
+        />
         <View style={styles.descriptionLine}>
           <Text style={styles.descriptionText} numberOfLines={1}>
             {formatDescriptionForDisplay(transaction.description)}
           </Text>
 
+          {transaction.card?.installment ? <Tag label={transaction.card.installment} /> : null}
+          {transaction.amount < 0 ? <Tag label="estorno" /> : null}
           {transaction.isRecurring ? (
             <View accessibilityLabel="Lançamento gerado por um fixo">
               <Tag label="fixo" />
@@ -354,9 +366,13 @@ function TransactionRow({
       </View>
 
       <View style={styles.accountCell}>
-        <Text style={styles.cellText} numberOfLines={1}>
-          {transaction.accountLabel}
-        </Text>
+        {transaction.card ? (
+          <View style={styles.cardTag}><Tag label={transaction.accountLabel} /></View>
+        ) : (
+          <Text style={styles.cellText} numberOfLines={1}>
+            {transaction.accountLabel}
+          </Text>
+        )}
       </View>
 
       <View style={styles.amountCell}>
@@ -369,7 +385,7 @@ function TransactionRow({
       </View>
 
       <View style={styles.actionsCell}>
-        <Pressable
+        {!transaction.card || transaction.card.canTrack ? <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ações de ${transaction.description}`}
           onPress={(event) => onOpenMenu(event, transaction)}
@@ -383,7 +399,7 @@ function TransactionRow({
             size={18}
             color={desktopColors.textSecondary}
           />
-        </Pressable>
+        </Pressable> : null}
       </View>
     </View>
   );
@@ -466,7 +482,10 @@ export function DesktopTransactions() {
 
   const {
     cards,
-    cardsError,
+    billPaymentIds,
+    selectedMonth,
+    canGoForward,
+    changeMonth,
     accounts,
     activeAccounts,
     categories,
@@ -498,7 +517,6 @@ export function DesktopTransactions() {
     setPage,
   } = useDesktopTransactions();
 
-  const purchasePeriod = getPeriodBounds(period, new Date(), customStart, customEnd);
   const { hidden } = usePrivacy();
   const show = (value: string) => maskMoney(value, hidden);
   const transferTotal = filteredTransactions.reduce(
@@ -533,8 +551,9 @@ export function DesktopTransactions() {
         label: account.name,
         value: account.id,
       })),
+      ...cards.map((card) => ({ label: `Cartão ${card.bankName}`, value: card.id })),
     ],
-    [accounts],
+    [accounts, cards],
   );
 
   const categoryOptions = useMemo<SelectOption[]>(
@@ -622,9 +641,11 @@ export function DesktopTransactions() {
     }
   }
 
-  const emptyMessage = hasActiveFilters
-    ? 'Nenhuma transação para os filtros selecionados'
-    : 'Nenhuma transação registrada';
+  const emptyMessage = totalCount === 0
+    ? 'Nenhuma transação registrada'
+    : hasActiveFilters
+      ? 'Nenhuma transação para os filtros selecionados'
+      : 'Nenhuma movimentação neste mês';
 
   return (
     <ScrollView
@@ -633,7 +654,14 @@ export function DesktopTransactions() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.pageHeader}>
-        <AppText variant="title" accessibilityRole="header">Transações</AppText>
+        <View>
+          <AppText variant="title" accessibilityRole="header">Transações</AppText>
+          {period === 'current-month' ? (
+            <View style={styles.month}>
+              <MonthSwitcher month={selectedMonth} onChange={changeMonth} canGoForward={canGoForward} />
+            </View>
+          ) : null}
+        </View>
         <View style={styles.headerActions}>
           <SecondaryButton
             label={refreshing ? 'Atualizando' : 'Atualizar'}
@@ -788,12 +816,7 @@ export function DesktopTransactions() {
             >
               <Text style={styles.clearFiltersText}>Limpar filtros</Text>
             </Pressable>
-          ) : (
-            <Text style={styles.filterHint}>
-              {totalCount}{' '}
-              {totalCount === 1 ? 'transação carregada' : 'transações carregadas'}
-            </Text>
-          )}
+          ) : null}
         </View>
       </View>
 
@@ -803,20 +826,6 @@ export function DesktopTransactions() {
           title="Não foi possível atualizar as transações"
           message={errorMessage}
         />
-      ) : null}
-
-      {(type === 'all' || type === 'expense') && categoryId === 'all' ? (
-        <CardPurchasesSection cards={cards} error={cardsError} matches={(entry, card) => {
-          if (!entry.date || (accountId !== 'all' && !accounts.some(
-            (account) => account.id === accountId && account.name === card.bankName,
-          ))) return false;
-
-          const date = new Date(entry.date);
-          return (!purchasePeriod.start || date >= purchasePeriod.start)
-            && (!purchasePeriod.endExclusive || date < purchasePeriod.endExclusive)
-            && `${entry.description ?? ''} ${card.bankName}`.toLocaleLowerCase('pt-BR')
-              .includes(query.trim().toLocaleLowerCase('pt-BR'));
-        }} />
       ) : null}
 
       {isInitialLoading ? (
@@ -830,11 +839,7 @@ export function DesktopTransactions() {
             <View style={styles.tableHeading}>
               <Text style={styles.tableTitle}>Histórico</Text>
               <Text style={styles.tableSubtitle}>
-                {hasActiveFilters
-                  ? `${pagination.total} de ${totalCount} transações após os filtros`
-                  : `${totalCount} ${
-                      totalCount === 1 ? 'transação' : 'transações'
-                    } no total`}
+                {pagination.total} {pagination.total === 1 ? 'transação' : 'transações'}
               </Text>
             </View>
           </View>
@@ -874,9 +879,9 @@ export function DesktopTransactions() {
               />
               <Text style={styles.emptyTitle}>{emptyMessage}</Text>
               <Text style={styles.emptyText}>
-                Ajuste os filtros ou limpe-os para ver todas as movimentações.
+                {hasActiveFilters ? 'Ajuste os filtros ou limpe-os.' : 'Escolha outro mês ou use Lançar.'}
               </Text>
-              <Pressable
+              {hasActiveFilters ? <Pressable
                 accessibilityRole="button"
                 onPress={clearFilters}
                 style={({ pressed }) => [
@@ -885,7 +890,7 @@ export function DesktopTransactions() {
                 ]}
               >
                 <Text style={styles.emptyButtonText}>Limpar filtros</Text>
-              </Pressable>
+              </Pressable> : null}
             </View>
           ) : (
             <>
@@ -910,6 +915,7 @@ export function DesktopTransactions() {
                 <TransactionRow
                   key={transaction.id}
                   transaction={transaction}
+                  isBillPayment={billPaymentIds.has(transaction.id)}
                   isLast={index === pagination.items.length - 1}
                   onOpenMenu={openRowMenu}
                 />
@@ -954,7 +960,16 @@ export function DesktopTransactions() {
                 },
               ]}
             >
-              <Pressable
+              {menuAnchor.transaction.card ? (
+                <TrackSubscriptionButton
+                  charge={{
+                    source: 'CARD',
+                    cardId: menuAnchor.transaction.card.id,
+                    chargeId: menuAnchor.transaction.card.chargeId,
+                  }}
+                  description={formatDescriptionForDisplay(menuAnchor.transaction.description)}
+                />
+              ) : <><Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   const { transaction } = menuAnchor;
@@ -996,7 +1011,7 @@ export function DesktopTransactions() {
                 >
                   Excluir
                 </Text>
-              </Pressable>
+              </Pressable></>}
             </View>
           ) : null}
         </View>
@@ -1039,6 +1054,8 @@ export function DesktopTransactions() {
 }
 
 const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
+  cardTag: { alignSelf: 'flex-start' },
+  month: { marginTop: space.xs, marginLeft: -space.sm },
   bandNote: { marginTop: space.xs },
   band: { backgroundColor: desktopColors.surface, borderWidth: 1, borderColor: desktopColors.border, borderRadius: radius.lg + 2, paddingVertical: space.lg, paddingHorizontal: space.xxl, marginBottom: space.xl },
   scroll: {
@@ -1107,7 +1124,6 @@ const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
     backgroundColor: desktopColors.surfaceMuted,
   },
   clearFiltersText: { color: desktopColors.primary, fontSize: 13, fontWeight: '600' },
-  filterHint: { color: desktopColors.textSecondary, fontSize: 13 },
   loadingCard: {
     alignItems: 'center',
     justifyContent: 'center',

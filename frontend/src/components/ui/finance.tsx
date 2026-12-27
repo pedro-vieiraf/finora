@@ -242,7 +242,7 @@ export function MonthFigures({
   framed = true,
   style,
 }: {
-  figures: { label: string; value: string; tone: FigureTone }[];
+  figures: { label: string; value: string; tone: FigureTone; onPress?: () => void }[];
   large?: boolean;
   framed?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -250,12 +250,27 @@ export function MonthFigures({
   const styles = useFinanceStyles();
   return (
     <View style={[styles.figures, framed && styles.figuresFramed, style]}>
-      {figures.map((figure, index) => (
-        <View key={figure.label} style={[styles.figure, index > 0 && styles.figureDivider]}>
-          <AppText variant="label" tone="secondary">{figure.label}</AppText>
-          <AppText variant={large ? 'amount' : 'bodyStrong'} tone={figure.tone} numeric>{figure.value}</AppText>
-        </View>
-      ))}
+      {figures.map((figure, index) => {
+        const frame = [styles.figure, index > 0 && styles.figureDivider];
+        const content = (
+          <>
+            <AppText variant="label" tone="secondary">{figure.label}</AppText>
+            <AppText variant={large ? 'amount' : 'bodyStrong'} tone={figure.tone} numeric>{figure.value}</AppText>
+          </>
+        );
+        if (!figure.onPress) return <View key={figure.label} style={frame}>{content}</View>;
+        return (
+          <Pressable
+            key={figure.label}
+            accessibilityRole="button"
+            accessibilityLabel={`${figure.label}, ${figure.value}`}
+            onPress={figure.onPress}
+            style={({ pressed }) => [frame, pressed && { opacity: 0.7 }]}
+          >
+            {content}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -321,7 +336,7 @@ export function Tag({ label, dashed }: { label: string; dashed?: boolean }) {
   const styles = useFinanceStyles();
   return (
     <View style={[styles.tag, dashed && styles.tagDashed]}>
-      <AppText variant="caption" tone="secondary">{label}</AppText>
+      <AppText variant="caption" tone="secondary" numberOfLines={1}>{label}</AppText>
     </View>
   );
 }
@@ -335,6 +350,7 @@ export function TransactionRow({
   type,
   iconName,
   tags,
+  detailTag,
   first,
   onPress,
   accessory,
@@ -347,6 +363,8 @@ export function TransactionRow({
   type: TransactionType;
   iconName: IconName;
   tags?: { label: string; dashed?: boolean }[];
+  /** Etiqueta na linha de detalhe, para não disputar espaço com o título. */
+  detailTag?: string;
   first: boolean;
   onPress?: () => void;
   accessory?: ReactNode;
@@ -366,7 +384,10 @@ export function TransactionRow({
           <AppText variant="bodyMedium" numberOfLines={1} style={styles.shrink}>{title}</AppText>
           {tags?.map((tag) => <Tag key={tag.label} {...tag} />)}
         </View>
-        <AppText variant="label" tone="secondary" numberOfLines={1}>{detail}</AppText>
+        <View style={styles.inline}>
+          {detailTag ? <View style={styles.shrink}><Tag label={detailTag} /></View> : null}
+          <AppText variant="label" tone="secondary" numberOfLines={1} style={styles.shrink}>{detail}</AppText>
+        </View>
       </View>
       <AppText variant="bodyStrong" tone={tone} numeric>{amountText}</AppText>
       {accessory}

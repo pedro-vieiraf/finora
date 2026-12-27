@@ -27,6 +27,13 @@ export function sumAccountBalances(accounts: Account[]): number {
   );
 }
 
+/** Distância de "AAAA-MM" até o mês atual: 0 é o atual, -1 o anterior. Futuro ou inválido vira 0. */
+export function monthOffsetFromKey(key: string | undefined, today = new Date()): number {
+  const [, year, month] = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(key ?? '') ?? [];
+  if (!year) return 0;
+  return Math.min((Number(year) - today.getFullYear()) * 12 + Number(month) - 1 - today.getMonth(), 0);
+}
+
 /** Filtra as transações de um mês, no fuso local. */
 export function filterTransactionsByMonth(
   transactions: Transaction[],

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import { getCategories, type Category } from '@/services/categories-api';
 import type { Transaction } from '@/services/transactions-api';
-import { findBillPaymentDebits, findBillPaymentIds, toSpendingTransactions } from '@/utils/card-spending';
+import { findBillPaymentDebits, findBillPaymentIds, toCardTransactions, toSpendingTransactions } from '@/utils/card-spending';
 import { findUnpaidClosedBills } from '@/utils/open-finance-card-bills';
 
 export function useCardSpending(transactions: Transaction[]) {
@@ -28,6 +28,7 @@ export function useCardSpending(transactions: Transaction[]) {
     () => findBillPaymentIds(transactions, cards, categories),
     [transactions, cards, categories],
   );
+  const cardTransactions = useMemo(() => toCardTransactions(cards), [cards]);
   const spendingTransactions = useMemo(
     () => toSpendingTransactions(transactions, cards, billPaymentIds),
     [transactions, cards, billPaymentIds],
@@ -42,5 +43,7 @@ export function useCardSpending(transactions: Transaction[]) {
   if (loading) cardNotice = 'Carregando compras no cartão...';
   else if (error) cardNotice = 'Compras no cartão indisponíveis. O total pode estar incompleto.';
 
-  return { cards, cardsError: error, refreshCards, spendingTransactions, billPaymentIds, closedBills, cardNotice };
+  return {
+    cards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, closedBills, cardNotice,
+  };
 }

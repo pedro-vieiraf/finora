@@ -8,6 +8,7 @@ import {
   getActiveAccounts,
   summarizeTransactions,
   sumAccountBalances,
+  monthOffsetFromKey,
 } from './financial-summary.ts';
 
 function account(overrides: Partial<Account>): Account {
@@ -92,4 +93,10 @@ test('considera apenas contas ativas e soma os saldos em centavos', () => {
     ['checking', 'savings'],
   );
   assert.equal(sumAccountBalances(activeAccounts), 2001);
+});
+
+test('converte o mês da rota em distância do mês atual', () => {
+  const today = new Date(2027, 0, 31);
+  assert.deepEqual(['2027-01', '2026-12', '2025-12', '2027-02', '2026-13', 'x', undefined]
+    .map((key) => monthOffsetFromKey(key, today)), [0, -1, -13, 0, 0, 0, 0]);
 });
