@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { OpenFinanceCard } from '../services/open-finance-card-bills-api.ts';
 import { addConnectedForecasts, buildInvoiceEvolution, getInvoiceEvolutionReference } from './credit-cards.ts';
 import type { Transaction } from '../services/transactions-api.ts';
-import { describeNextConnectedBill, findUnpaidClosedBills } from './open-finance-card-bills.ts';
+import { describeConnectedBills, describeNextConnectedBill } from './open-finance-card-bills.ts';
 
 const card: OpenFinanceCard = {
   id: 'nubank', bankName: 'Nubank', openBalance: 135, currency: 'BRL', nextDueDate: null,
@@ -55,7 +55,8 @@ function closedCard(payments: OpenFinanceCard['bills'][number]['payments'] = [],
 }
 
 function unpaid(source: OpenFinanceCard, debits: Transaction[] = [], today = TODAY) {
-  return findUnpaidClosedBills([source], debits, today).map(({ bill, remaining }) => [bill.id, remaining]);
+  return describeConnectedBills([source], debits, today).filter(({ status }) => status === 'closed')
+    .map(({ bill, remaining }) => [bill.id, remaining]);
 }
 
 const debit = (amount: number, timestamp: string) => ({ amount, timestamp, currency: 'BRL' }) as Transaction;
@@ -83,4 +84,21 @@ test('reconhece a fatura paga pelo banco ou pelo extrato', () => {
 test('ignora fatura que ainda não fechou ou sem valor', () => {
   assert.deepEqual(unpaid(closedCard([], { closingDate: '2026-12-08' })), []);
   assert.deepEqual(unpaid(closedCard([], { total: null })), []);
+});
+
+test('informa a situação de cada fatura sem usar o pagamento de um mês no outro', () => {
+  const bill = (id: string, month: string, payments: OpenFinanceCard['bills'][number]['payments'] = []) => ({
+    id, dueDate: `2026-${month}-12`, closingDate: `2026-${month}-05`, total: 500, currency: 'BRL', payments, entries: [],
+  });
+  const source = { ...card, bills: [
+    bill('dezembro', '12', [payment(500, '2026-11-12')]), bill('novembro', '11'), bill('outubro', '10'),
+  ] };
+  const statuses = (today: Date, debits: Transaction[] = []) =>
+    describeConnectedBills([source], debits, today).map((item) => item.status);
+
+  assert.deepEqual(statuses(TODAY), ['closed', 'paid', 'unconfirmed']);
+  assert.deepEqual(statuses(TODAY, [debit(500, '2026-10-12T12:00:00Z')]), ['closed', 'paid', 'paid']);
+  assert.deepEqual(statuses(new Date(2026, 11, 4)), ['open', 'paid', 'unconfirmed']);
+  assert.deepEqual(statuses(new Date(2026, 11, 13)), ['unconfirmed', 'paid', 'unconfirmed']);
+  assert.deepEqual(describeConnectedBills([source], [], TODAY).map(({ payments }) => payments.length), [0, 1, 0]);
 });

@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
+import { CardChargeRow } from '@/components/credit-cards/card-charge-row';
+import { ClosedBillLinks } from '@/components/credit-cards/closed-bill-links';
 import { TransactionFormModal, type TransactionFormMode } from '@/components/transactions/transaction-form-modal';
 import { AppText } from '@/components/ui/app-text';
 import {
@@ -72,7 +73,7 @@ export function TransactionsMobileView() {
   } = useOperationalTransactions();
 
   const {
-    refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice,
+    refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice, bills,
   } = useCardSpending(transactions);
 
   const [monthOffset, setMonthOffset] = useState(0);
@@ -81,7 +82,6 @@ export function TransactionsMobileView() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [screenError, setScreenError] = useState<string | null>(null);
   const [form, setForm] = useState<{ mode: TransactionFormMode; id: string | null } | null>(null);
@@ -227,31 +227,19 @@ export function TransactionsMobileView() {
             ];
             const { card } = row.transaction;
             if (card) {
-              const expanded = expandedId === row.transaction.id;
-              const refund = row.transaction.amount < 0;
               return (
-                <View key={row.transaction.id}>
-                  <TransactionRow
-                    first={index === 0}
-                    title={row.title}
-                    detailTag={card.name}
-                    detail={card.installment ?? (refund ? 'Estorno' : '')}
-                    amount={row.transaction.amount}
-                    currency={row.transaction.currency}
-                    type={refund ? 'INCOME' : 'EXPENSE'}
-                    iconName={ICONS.card}
-                    onPress={card.canTrack ? () => setExpandedId(expanded ? null : row.transaction.id) : undefined}
-                  />
-                  {expanded ? (
-                    <View style={styles.track}>
-                      <AppText variant="label" tone="secondary">Esta cobrança se repete todo mês?</AppText>
-                      <TrackSubscriptionButton
-                        charge={{ source: 'CARD', cardId: card.id, chargeId: card.chargeId }}
-                        description={row.title}
-                      />
-                    </View>
-                  ) : null}
-                </View>
+                <CardChargeRow
+                  key={row.transaction.id}
+                  first={index === 0}
+                  cardId={card.id}
+                  chargeId={card.chargeId}
+                  canTrack={card.canTrack}
+                  title={row.title}
+                  detailTag={card.name}
+                  detail={card.installment ?? (row.transaction.amount < 0 ? 'Estorno' : '')}
+                  amount={row.transaction.amount}
+                  currency={row.transaction.currency}
+                />
               );
             }
             const billPayment = billPaymentIds.has(row.transaction.id);
@@ -311,6 +299,8 @@ export function TransactionsMobileView() {
             {show(money(transferTotal))} em transferências entre contas, fora do resultado.
           </AppText>
         ) : null}
+
+        <ClosedBillLinks bills={bills} month={selectedMonth} />
 
         <View style={styles.search}>
           <SymbolView name={ICONS.search} size={18} tintColor={colors.textSecondary} />
@@ -406,7 +396,6 @@ function makeStyles(colors: Palette) {
     group: { marginBottom: space.xl },
     groupHeading: { marginBottom: space.sm },
     status: { alignItems: 'center', gap: space.md, paddingVertical: space.page },
-    track: { gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.md },
     link: { marginTop: space.sm, alignSelf: 'flex-start' },
   });
 }

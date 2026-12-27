@@ -1,5 +1,5 @@
 import type { Category } from '../services/categories-api';
-import type { OpenFinanceCard } from '../services/open-finance-card-bills-api';
+import type { OpenFinanceBillEntry, OpenFinanceCard } from '../services/open-finance-card-bills-api';
 import type { Transaction } from '../services/transactions-api';
 
 export const BILL_PAYMENT_LABEL = 'Pagamento de fatura';
@@ -76,6 +76,19 @@ export type ListedTransaction = Transaction & { card?: CardDetails };
 /** Meia-noite UTC é só uma data. Ao meio-dia, ela cai no mesmo dia no Brasil. */
 function keepBankDay(date: string) {
   return date.replace(/T00:00(:00(\.0+)?)?Z$/, 'T12:00:00Z');
+}
+
+/** Lançamentos da fatura por dia, do mais recente ao mais antigo; sem data ficam no fim. */
+export function groupEntriesByDay(entries: readonly OpenFinanceBillEntry[]) {
+  const days = new Map<string, OpenFinanceBillEntry[]>();
+  for (const entry of entries) {
+    const date = entry.date ? new Date(keepBankDay(entry.date)) : null;
+    const key = date
+      ? [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+      : '';
+    days.set(key, [...(days.get(key) ?? []), entry]);
+  }
+  return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([date, items]) => ({ date, entries: items }));
 }
 
 /** Compras (positivas) e estornos (negativos), cada parcela no próprio mês. */
