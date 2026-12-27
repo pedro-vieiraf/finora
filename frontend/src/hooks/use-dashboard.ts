@@ -45,6 +45,8 @@ export type DashboardBill = {
   note: string;
   cardId: string | null;
   invoiceId: string | null;
+  /** Fatura emitida de cartão conectado, com página própria. */
+  connected?: { cardId: string; billId: string };
 };
 
 
@@ -176,6 +178,7 @@ export function useDashboard(recentLimit: number) {
       note: 'Fechada',
       cardId: null,
       invoiceId: null,
+      connected: { cardId: card.id, billId: bill.id },
     }));
     const connected = connectedCards.flatMap((card) => {
       if (closedBills.some((item) => item.card.id === card.id)) return [];

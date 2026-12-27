@@ -34,7 +34,7 @@ export function useDesktopTransactions() {
     refreshTransactions,
   } = useOperationalTransactions();
   const {
-    cards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice,
+    cards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice, bills,
   } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -249,6 +249,7 @@ export function useDesktopTransactions() {
 
   return {
     cards,
+    bills,
     billPaymentIds,
     selectedMonth,
     canGoForward: monthOffset < 0,

@@ -33,6 +33,7 @@ import { useAppTheme } from '@/contexts/theme-context';
 import { useDashboard, type DashboardBill } from '@/hooks/use-dashboard';
 import { transactionsShortcut, type TransactionsShortcutType } from '@/hooks/use-transactions-shortcut';
 import type { ProjectedAgendaItem } from '@/utils/dashboard-agenda';
+import { connectedBillHref } from '@/utils/open-finance-card-bills';
 import { maskMoney } from '@/utils/privacy';
 
 type Variant = 'mobile' | 'desktop';
@@ -140,7 +141,8 @@ export function DashboardView({ variant }: { variant: Variant }) {
                     pathname: '/credit-cards/[id]/invoices/[invoiceId]',
                     params: { id: bill.cardId, invoiceId: bill.invoiceId },
                   })
-                : router.push('/credit-cards')
+                : router.push(bill.connected
+                  ? connectedBillHref(bill.connected.cardId, bill.connected.billId) : '/credit-cards')
             }
           />
         ))}

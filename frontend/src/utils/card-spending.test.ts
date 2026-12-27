@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { OpenFinanceCard } from '../services/open-finance-card-bills-api.ts';
 import type { Transaction } from '../services/transactions-api.ts';
-import { findBillPaymentDebits, findBillPaymentIds, toCardTransactions, toSpendingTransactions } from './card-spending.ts';
+import { findBillPaymentDebits, findBillPaymentIds, groupEntriesByDay, toCardTransactions, toSpendingTransactions } from './card-spending.ts';
 
 const categories = [
   { id: 'fatura', name: 'pagamento de fatura' },
@@ -104,4 +104,13 @@ test('lista as mesmas compras e estornos do total, com cartão e parcela', () =>
   assert.deepEqual(listed.map(({ timestamp, card: details }) => [timestamp.slice(0, 7), details?.name, details?.installment]),
     [['2026-12', 'Banco', 'parcela 2/6'], ['2026-12', 'Banco', null]]);
   assert.equal(listed[0].card?.canTrack, false);
+});
+
+test('agrupa os lançamentos da fatura por dia, com os sem data no fim', () => {
+  const entry = (id: string, date: string | null) => ({ id, date }) as Parameters<typeof groupEntriesByDay>[0][number];
+  const groups = groupEntriesByDay([
+    entry('a', '2026-12-01T00:00:00Z'), entry('b', null), entry('c', '2026-12-03T15:00:00Z'), entry('d', '2026-12-01T15:00:00Z'),
+  ]);
+  assert.deepEqual(groups.map(({ date, entries }) => [date, entries.map(({ id }) => id)]),
+    [['2026-12-03', ['c']], ['2026-12-01', ['a', 'd']], ['', ['b']]]);
 });

@@ -39,6 +39,7 @@ import {
   type TransactionFormMode,
 } from '@/components/transactions/transaction-form-modal';
 import { useFeedback } from '@/contexts/feedback-context';
+import { ClosedBillLinks } from '@/components/credit-cards/closed-bill-links';
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { AppText } from '@/components/ui/app-text';
 import {
@@ -482,6 +483,7 @@ export function DesktopTransactions() {
 
   const {
     cards,
+    bills,
     billPaymentIds,
     selectedMonth,
     canGoForward,
@@ -692,6 +694,10 @@ export function DesktopTransactions() {
           {transferTotal > 0 ? ` (${show(money(transferTotal))} no período)` : ''}.
         </AppText>
       </View>
+
+      {period === 'current-month' ? (
+        <View style={styles.closedBills}><ClosedBillLinks bills={bills} month={selectedMonth} /></View>
+      ) : null}
 
       <View style={styles.filtersCard}>
         <View style={styles.filtersRow}>
@@ -1054,6 +1060,7 @@ export function DesktopTransactions() {
 }
 
 const makeStyles = (desktopColors: LegacyColors) => StyleSheet.create({
+  closedBills: { marginTop: -space.lg, marginBottom: space.xl },
   cardTag: { alignSelf: 'flex-start' },
   month: { marginTop: space.xs, marginLeft: -space.sm },
   bandNote: { marginTop: space.xs },

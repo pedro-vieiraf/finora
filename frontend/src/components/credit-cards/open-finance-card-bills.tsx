@@ -1,10 +1,11 @@
+import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { AppText } from '@/components/ui/app-text';
-import { ICONS, RowIcon, Tag } from '@/components/ui/finance';
+import { capitalize, ICONS, RowIcon, Tag } from '@/components/ui/finance';
 import { radius, space, type Palette } from '@/constants/design-tokens';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
@@ -14,7 +15,7 @@ import type {
   OpenFinanceCard,
 } from '@/services/open-finance-card-bills-api';
 import { formatDateKey, formatMonthYear } from '@/utils/credit-cards';
-import { describeNextConnectedBill } from '@/utils/open-finance-card-bills';
+import { connectedBillHref, describeNextConnectedBill } from '@/utils/open-finance-card-bills';
 import { maskMoney } from '@/utils/privacy';
 
 type Styles = ReturnType<typeof makeStyles>;
@@ -34,58 +35,24 @@ function BillRow({ bill, cardId, hidden, styles }: {
   hidden: boolean;
   styles: Styles;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const router = useRouter();
   const { colors } = useAppTheme();
   const date = formatDateKey(bill.dueDate);
 
   return (
-    <View style={styles.bill}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Fatura com vencimento em ${date}`}
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((current) => !current)}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      >
-        <View style={styles.grow}>
-          <AppText variant="bodyMedium">Vence em {date}</AppText>
-          <AppText variant="label" tone="secondary">{expanded ? 'Ocultar detalhes' : 'Ver pagamentos e lançamentos'}</AppText>
-        </View>
-        <AppText variant="bodyStrong" tone="debt" numeric>{formatAmount(bill.total, bill.currency, hidden)}</AppText>
-        <SymbolView name={expanded ? ICONS.collapse : ICONS.expand} size={16} tintColor={colors.textSecondary} />
-      </Pressable>
-
-      {expanded ? (
-        <View style={styles.details}>
-          {bill.closingDate ? (
-            <AppText variant="label" tone="secondary">Fechou em {formatDateKey(bill.closingDate)}</AppText>
-          ) : null}
-
-          <AppText variant="labelStrong" style={styles.detailTitle}>Pagamentos informados</AppText>
-          {bill.payments.length === 0 ? (
-            <AppText variant="label" tone="secondary">Nenhum pagamento informado pelo banco.</AppText>
-          ) : bill.payments.map((payment) => (
-            <View key={payment.id} style={styles.detailRow}>
-              <AppText variant="label" style={styles.grow}>
-                {payment.date ? formatDateKey(payment.date) : 'Data indisponível'}
-              </AppText>
-              <AppText variant="label" numeric>
-                {formatAmount(payment.amount, payment.currency ?? bill.currency, hidden)}
-              </AppText>
-            </View>
-          ))}
-
-          <AppText variant="labelStrong" style={styles.detailTitle}>Lançamentos da fatura</AppText>
-          {bill.entries.length === 0 ? (
-            <AppText variant="label" tone="secondary">
-              O banco não enviou lançamentos desta fatura no período.
-            </AppText>
-          ) : (
-            <CardPurchases entries={bill.entries} cardId={cardId} currency={bill.currency} hidden={hidden} styles={styles} />
-          )}
-        </View>
-      ) : null}
-    </View>
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Fatura com vencimento em ${date}`}
+      onPress={() => router.push(connectedBillHref(cardId, bill.id))}
+      style={({ pressed }) => [styles.bill, styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.grow}>
+        <AppText variant="bodyMedium">{capitalize(formatMonthYear(bill.dueDate))}</AppText>
+        <AppText variant="label" tone="secondary">Vencimento {date}</AppText>
+      </View>
+      <AppText variant="bodyStrong" tone="debt" numeric>{formatAmount(bill.total, bill.currency, hidden)}</AppText>
+      <SymbolView name={ICONS.next} size={16} tintColor={colors.textSecondary} />
+    </Pressable>
   );
 }
 
@@ -172,16 +139,6 @@ export function OpenFinanceCardItem({
         <Tag label="Open Finance" />
       </View>
       <OpenBalance card={card} hidden={hidden} dashboard={dashboard} styles={styles} />
-      {!dashboard ? (
-        <View style={styles.section}>
-          <AppText variant="labelStrong" tone="secondary">Compras sem fatura emitida</AppText>
-          {openPurchases.length > 0 ? (
-            <CardPurchases entries={openPurchases} cardId={card.id} currency={card.currency} hidden={hidden} styles={styles} />
-          ) : (
-            <AppText variant="label" tone="secondary">Nenhuma compra sem fatura até agora.</AppText>
-          )}
-        </View>
-      ) : null}
       {dashboard ? null : card.bills.length === 0 ? (
         <AppText variant="label" tone="secondary" style={styles.section}>Nenhuma fatura disponível no período.</AppText>
       ) : (
@@ -192,6 +149,16 @@ export function OpenFinanceCardItem({
           ))}
         </View>
       )}
+      {!dashboard ? (
+        <View style={styles.section}>
+          <AppText variant="labelStrong" tone="secondary">Compras sem fatura emitida</AppText>
+          {openPurchases.length > 0 ? (
+            <CardPurchases entries={openPurchases} cardId={card.id} currency={card.currency} hidden={hidden} styles={styles} />
+          ) : (
+            <AppText variant="label" tone="secondary">Nenhuma compra sem fatura até agora.</AppText>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -247,8 +214,6 @@ function makeStyles(colors: Palette) {
     bill: { borderTopWidth: 1, borderTopColor: colors.border },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingVertical: space.sm },
     pressed: { opacity: 0.7 },
-    details: { gap: space.xs, paddingBottom: space.md },
-    detailTitle: { marginTop: space.sm },
     detailRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     charge: { borderTopWidth: 1, borderTopColor: colors.border },
     chargeAction: { marginBottom: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
