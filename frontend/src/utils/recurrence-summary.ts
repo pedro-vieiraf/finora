@@ -204,3 +204,30 @@ export function sumMonthlySubscriptions(
     Math.round(manualTotal * 100),
   ) / 100;
 }
+
+type ListedCharge = TrackedCharge & { description: string; accountLabel: string };
+
+/** Regra manual ou cobrança do Open Finance, na mesma lista. */
+export type FixedItem<R, C> = { active: boolean; date: string }
+  & ({ rule: R; charge?: undefined } | { charge: C; rule?: undefined });
+
+/** Todos os fixos pela próxima data. Regras inativas e cobranças interrompidas ficam no fim. */
+export function listFixedItems<R extends SummarizableRecurrence, C extends ListedCharge>(
+  recurrences: R[],
+  charges: readonly C[],
+  filters: RecurrenceFilters,
+  today = new Date(),
+): FixedItem<R, C>[] {
+  const query = filters.query.trim().toLocaleLowerCase('pt-BR');
+  const rules = filterRecurrences(recurrences, filters).map((rule): FixedItem<R, C> =>
+    ({ rule, active: rule.status === 'ACTIVE', date: rule.nextOccurrence }));
+  const listed = charges
+    .map((charge): FixedItem<R, C> & { charge: C } =>
+      ({ charge, active: !isInterruptedSubscription(charge, today), date: charge.nextChargeDate }))
+    .filter(({ charge, active }) =>
+      (filters.status === 'all' || active === (filters.status === 'ACTIVE'))
+      && `${charge.description} ${charge.accountLabel}`.toLocaleLowerCase('pt-BR').includes(query));
+
+  return [...rules, ...listed].sort((first, second) =>
+    Number(second.active) - Number(first.active) || first.date.slice(0, 10).localeCompare(second.date.slice(0, 10)));
+}

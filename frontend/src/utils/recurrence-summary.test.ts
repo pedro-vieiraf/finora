@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   countTrackedSubscriptions,
   filterRecurrences,
+  listFixedItems,
   summarizeRecurrences,
   sumMonthlySubscriptions,
   UPCOMING_WINDOW_DAYS,
@@ -196,4 +197,23 @@ test('assinatura sem cobrança bem depois da data prevista sai do total e das co
 
   assert.equal(sumMonthlySubscriptions(0, charges, TODAY), 150);
   assert.deepEqual(countTrackedSubscriptions(charges, TODAY), { active: 3, upcoming: 1 });
+});
+
+test('junta regras e cobranças do banco por data, com as paradas no fim', () => {
+  const charge = (description: string, nextChargeDate: string) =>
+    ({ description, accountLabel: 'Banco', amount: 10, currency: 'BRL', nextChargeDate, sourceAvailable: true });
+  const names = (status: 'all' | 'ACTIVE' | 'INACTIVE', query = '') => listFixedItems(
+    [
+      makeRecurrence({ description: 'Aluguel', nextOccurrence: '2026-11-20' }),
+      makeRecurrence({ description: 'Antiga', nextOccurrence: '2026-11-12', status: 'INACTIVE' }),
+    ],
+    [charge('Streaming', '2026-11-15'), charge('Academia', '2026-12-01'), charge('Cancelada', '2026-09-01')],
+    { query, status, accountNameById: new Map([['account-1', 'Conta']]) },
+    TODAY,
+  ).map(({ rule, charge: item }) => (rule ?? item)?.description);
+
+  assert.deepEqual(names('all'), ['Streaming', 'Aluguel', 'Academia', 'Cancelada', 'Antiga']);
+  assert.deepEqual(names('ACTIVE'), ['Streaming', 'Aluguel', 'Academia']);
+  assert.deepEqual(names('INACTIVE'), ['Cancelada', 'Antiga']);
+  assert.deepEqual(names('all', 'banco'), ['Streaming', 'Academia', 'Cancelada']);
 });

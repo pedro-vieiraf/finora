@@ -25,6 +25,8 @@ export type DesktopTransactionFilters = {
 
 export type FilterableTransaction = {
   description: string;
+  category?: string;
+  accountLabel?: string;
   categoryId: string | null;
   accountId: string;
   destinationAccountId: string | null;
@@ -208,7 +210,8 @@ export function filterDesktopTransactions<T extends FilterableTransaction>(
       }
     }
 
-    if (query && !normalize(transaction.description).includes(query)) {
+    const { description, category = '', accountLabel = '' } = transaction;
+    if (query && !normalize(`${description} ${category} ${accountLabel}`).includes(query)) {
       return false;
     }
 

@@ -22,6 +22,7 @@ import {
   summarizeTransactions,
   sumAccountBalances,
 } from '@/utils/financial-summary';
+import type { ListedTransaction } from '@/utils/card-spending';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
 
 export type DashboardTransaction = {
@@ -34,6 +35,8 @@ export type DashboardTransaction = {
   type: Transaction['type'];
   pending: boolean;
   categoryName: string | null;
+  cardName: string | null;
+  billPayment: boolean;
 };
 
 export type DashboardBill = {
@@ -63,7 +66,7 @@ export function useDashboard(recentLimit: number) {
     refreshTransactions,
   } = useOperationalTransactions();
   const {
-    cards: connectedCards, refreshCards, spendingTransactions, billPaymentIds, closedBills, cardNotice,
+    cards: connectedCards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, closedBills, cardNotice,
   } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { recurrences, refreshRecurrences } = useRecurrences();
@@ -130,7 +133,7 @@ export function useDashboard(recentLimit: number) {
     const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
     const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
 
-    return sortTransactionsByTimestampDescending(transactions)
+    return sortTransactionsByTimestampDescending<ListedTransaction>([...transactions, ...cardTransactions])
       .slice(0, recentLimit)
       .map((transaction) => {
         const { title, detail, categoryName } = describeTransaction(
@@ -140,16 +143,20 @@ export function useDashboard(recentLimit: number) {
         return {
           id: transaction.id,
           title,
-          detail,
+          detail: transaction.card
+            ? transaction.card.installment ?? (transaction.amount < 0 ? 'Estorno' : '')
+            : detail,
           timestamp: transaction.timestamp,
           amount: transaction.amount,
           currency: transaction.currency,
           type: transaction.type,
           pending: transaction.pending === true,
           categoryName,
+          cardName: transaction.card?.name ?? null,
+          billPayment: billPaymentIds.has(transaction.id),
         };
       });
-  }, [accounts, billPaymentIds, categories, recentLimit, transactions]);
+  }, [accounts, billPaymentIds, cardTransactions, categories, recentLimit, transactions]);
 
   const bills = useMemo<DashboardBill[]>(() => {
     // Uma linha por cartão: a próxima fatura com saldo restante.

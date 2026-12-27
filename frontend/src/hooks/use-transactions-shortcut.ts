@@ -11,11 +11,21 @@ export function transactionsShortcut(type: TransactionsShortcutType, month: Date
   return { pathname: '/transactions', params: { type, month: key, at: String(Date.now()) } } as const;
 }
 
+/** Rota de Transações com a busca feita no topo do computador. */
+export function transactionsSearch(query: string) {
+  return { pathname: '/transactions', params: { query, at: String(Date.now()) } } as const;
+}
+
 /** Aplica uma vez o filtro pedido pela rota; depois a pessoa muda os filtros livremente. */
-export function useTransactionsShortcut(apply: (type: TransactionsShortcutType, monthOffset: number) => void) {
-  const { type, month, at } = useLocalSearchParams<{ type?: string; month?: string; at?: string }>();
+export function useTransactionsShortcut(
+  apply: (type: TransactionsShortcutType, monthOffset: number) => void,
+  search?: (query: string) => void,
+) {
+  const { type, month, query, at } =
+    useLocalSearchParams<{ type?: string; month?: string; query?: string; at?: string }>();
   const [appliedAt, setAppliedAt] = useState<string>();
   if (!at || at === appliedAt) return;
   setAppliedAt(at);
-  if (type === 'INCOME' || type === 'EXPENSE') apply(type, monthOffsetFromKey(month));
+  if (query) search?.(query);
+  else if (type === 'INCOME' || type === 'EXPENSE') apply(type, monthOffsetFromKey(month));
 }

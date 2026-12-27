@@ -174,3 +174,13 @@ test('filtra só as compras do cartão e navega por mês pela data de referênci
   assert.deepEqual(names(REFERENCE), ['Cartão']);
   assert.deepEqual(names(new Date(2026, 9, 1)), ['Cartão em outubro']);
 });
+
+test('busca pela descrição, categoria ou conta', () => {
+  const transactions = [
+    makeTransaction({ description: 'Pix', category: 'Moradia', accountLabel: 'Conta Azul' }),
+    makeTransaction({ description: 'Loja', category: 'Lazer', accountLabel: 'Conta Verde' }),
+  ];
+  for (const query of ['pix', 'moradia', 'azul']) {
+    assert.deepEqual(filterDesktopTransactions(transactions, makeFilters({ query })).map(({ description }) => description), ['Pix']);
+  }
+});

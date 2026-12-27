@@ -24,7 +24,7 @@ export function frequencyLabel(frequency: RecurrenceFrequency) {
   );
 }
 
-export function recurrenceDescription(recurrence: Recurrence) {
+export function recurrenceDescription(recurrence: Pick<Recurrence, 'type' | 'description'>) {
   return (
     recurrence.description?.trim() ||
     (recurrence.type === 'INCOME'

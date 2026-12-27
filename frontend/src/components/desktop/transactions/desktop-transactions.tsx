@@ -711,10 +711,10 @@ export function DesktopTransactions() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Pesquisar por descrição"
+              placeholder="Descrição, categoria ou conta"
               placeholderTextColor={desktopColors.textMuted}
               style={styles.searchInput}
-              accessibilityLabel="Pesquisar transações por descrição"
+              accessibilityLabel="Pesquisar transações por descrição, categoria ou conta"
               returnKeyType="search"
             />
             {query.length > 0 ? (

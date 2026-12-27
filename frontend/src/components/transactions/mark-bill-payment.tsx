@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { SecondaryButton } from '@/components/ui/finance';
@@ -9,7 +9,7 @@ import { useAppTheme } from '@/contexts/theme-context';
 import { useTransactions } from '@/contexts/transactions-context';
 import { createCategory, getCategories } from '@/services/categories-api';
 import type { Transaction } from '@/services/transactions-api';
-import { BILL_PAYMENT_LABEL, isBillPaymentCategory } from '@/utils/card-spending';
+import { BILL_PAYMENT_LABEL, describesBillPayment, isBillPaymentCategory } from '@/utils/card-spending';
 
 export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone: () => void }) {
   const { updateImportedTransactionDetails } = useTransactions();
@@ -17,6 +17,8 @@ export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone:
   const { showToast } = useFeedback();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  // A maioria das despesas não é fatura: só pergunta de cara quando o texto do banco indica.
+  const [open, setOpen] = useState(!debit.categoryId && describesBillPayment(debit.description));
   const busy = useRef(false);
 
   async function mark() {
@@ -36,6 +38,14 @@ export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone:
       busy.current = false;
       setSaving(false);
     }
+  }
+
+  if (!open) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} hitSlop={8} style={styles.link}>
+        <AppText variant="labelStrong" tone="primary">É o pagamento de uma fatura?</AppText>
+      </Pressable>
+    );
   }
 
   return (
@@ -60,6 +70,7 @@ export function MarkBillPayment({ debit, onDone }: { debit: Transaction; onDone:
 }
 
 const styles = StyleSheet.create({
+  link: { alignSelf: 'flex-start', marginBottom: space.lg },
   panel: {
     alignItems: 'flex-start', gap: space.sm, marginBottom: space.lg, padding: space.md,
     borderWidth: 1, borderRadius: radius.md,

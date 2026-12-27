@@ -238,6 +238,10 @@ export function useDesktopTransactions() {
     clearFilters();
     setType(shortcutType === 'INCOME' ? 'income' : 'expense');
     setMonthOffset(offset);
+  }, (search) => {
+    clearFilters();
+    setPeriod('all');
+    setQuery(search);
   });
 
   const isInitialLoading =

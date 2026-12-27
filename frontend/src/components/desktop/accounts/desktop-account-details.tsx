@@ -827,7 +827,7 @@ export function DesktopAccountDetails() {
       </View>
 
       <Text style={styles.summaryHint}>
-        Transferências não entram nos indicadores de receitas e despesas.
+        Transferências não entram nos indicadores. O pagamento de fatura entra em “Despesas”, porque sai desta conta.
       </Text>
 
       <View style={styles.filtersCard}>
