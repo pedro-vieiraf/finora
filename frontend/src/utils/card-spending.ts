@@ -25,6 +25,17 @@ function daysApart(first: string, second: string) {
   return Math.abs(Date.parse(first.slice(0, 10)) - Date.parse(second.slice(0, 10))) / DAY_MS;
 }
 
+/** Débitos bancários que podem quitar uma fatura: marcados pela pessoa ou, sem categoria, descritos assim. */
+export function findBillPaymentDebits(
+  transactions: readonly Transaction[],
+  categories: readonly Category[],
+): Transaction[] {
+  const markedCategoryIds = new Set(categories.filter(isBillPaymentCategory).map(({ id }) => id));
+  return transactions.filter(({ source, type, categoryId, description }) =>
+    source === 'OPEN_FINANCE' && type === 'EXPENSE'
+    && (categoryId ? markedCategoryIds.has(categoryId) : describesBillPayment(description)));
+}
+
 /**
  * Débitos bancários que quitam faturas. A categoria escolhida pela pessoa
  * prevalece; sem categoria, só um candidato único e inequívoco é reconhecido.
@@ -34,13 +45,9 @@ export function findBillPaymentIds(
   cards: readonly OpenFinanceCard[],
   categories: readonly Category[],
 ): Set<string> {
-  const markedCategoryIds = new Set(categories.filter(isBillPaymentCategory).map(({ id }) => id));
-  const debits = transactions.filter(({ source, type }) => source === 'OPEN_FINANCE' && type === 'EXPENSE');
-  const ids = new Set(
-    debits.filter(({ categoryId }) => categoryId && markedCategoryIds.has(categoryId)).map(({ id }) => id),
-  );
-  const candidates = debits.filter(({ categoryId, description }) =>
-    !categoryId && describesBillPayment(description));
+  const debits = findBillPaymentDebits(transactions, categories);
+  const ids = new Set(debits.filter(({ categoryId }) => categoryId).map(({ id }) => id));
+  const candidates = debits.filter(({ categoryId }) => !categoryId);
 
   for (const payment of cards.flatMap((card) => card.bills.flatMap((bill) => bill.payments))) {
     const { date, amount, currency } = payment;

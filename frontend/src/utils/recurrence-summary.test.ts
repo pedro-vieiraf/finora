@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  countTrackedSubscriptions,
   filterRecurrences,
   summarizeRecurrences,
   sumMonthlySubscriptions,
@@ -176,7 +177,23 @@ test('soma assinaturas mensais manuais e do Open Finance sem misturar moedas', (
   ], TODAY);
 
   assert.equal(sumMonthlySubscriptions(monthlyExpenseTotal, [
-    { amount: 39.90, currency: 'BRL' },
-    { amount: 8.99, currency: 'USD' },
-  ]), 149.80);
+    tracked({ amount: 39.90 }),
+    tracked({ amount: 8.99, currency: 'USD' }),
+  ], TODAY), 149.80);
+});
+
+function tracked(overrides: object = {}) {
+  return { amount: 50, currency: 'BRL', nextChargeDate: '2026-11-20', sourceAvailable: true, ...overrides };
+}
+
+test('assinatura sem cobrança bem depois da data prevista sai do total e das contagens', () => {
+  const charges = [
+    tracked(),
+    tracked({ nextChargeDate: '2026-11-01' }), // 10 dias de atraso: ainda pode ser demora do banco
+    tracked({ nextChargeDate: '2026-10-31' }),
+    tracked({ nextChargeDate: '2026-10-31', sourceAvailable: false }), // sem dados do banco, nada a concluir
+  ];
+
+  assert.equal(sumMonthlySubscriptions(0, charges, TODAY), 150);
+  assert.deepEqual(countTrackedSubscriptions(charges, TODAY), { active: 3, upcoming: 1 });
 });

@@ -92,7 +92,9 @@ export function CreditCardsMobileView() {
   const { colors } = useAppTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const show = (value: string) => maskMoney(value, hidden);
-  const { cards: connectedCards, loading: connectedLoading, error: connectedError } = useOpenFinanceCardBills();
+  const {
+    cards: connectedCards, loading: connectedLoading, error: connectedError, refresh: refreshConnectedCards,
+  } = useOpenFinanceCardBills();
   const { cards, invoicesByCard, loading, error: loadError, invoicesError, refreshCreditCards } = useCreditCards();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -114,9 +116,12 @@ export function CreditCardsMobileView() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await refreshCreditCards().catch(() => {
-      // O erro fica disponível no estado do contexto.
-    });
+    await Promise.all([
+      refreshCreditCards().catch(() => {
+        // O erro fica disponível no estado do contexto.
+      }),
+      refreshConnectedCards(),
+    ]);
     setRefreshing(false);
   };
 

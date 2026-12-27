@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { OpenFinanceCard } from '../services/open-finance-card-bills-api.ts';
 import type { Transaction } from '../services/transactions-api.ts';
-import { findBillPaymentIds, toSpendingTransactions } from './card-spending.ts';
+import { findBillPaymentDebits, findBillPaymentIds, toSpendingTransactions } from './card-spending.ts';
 
 const categories = [
   { id: 'fatura', name: 'pagamento de fatura' },
@@ -71,4 +71,14 @@ test('soma compras, desconta estornos e não conta o pagamento de novo', () => {
 
 test('aceita a resposta de uma API anterior sem despesas do cartão', () => {
   assert.deepEqual(toSpendingTransactions([debit('x')], [card({ expenses: undefined })], new Set()).length, 1);
+});
+
+test('lista débitos marcados como fatura ou descritos assim, sem os categorizados de outra forma', () => {
+  const debits = findBillPaymentDebits([
+    debit('descrito'),
+    debit('marcado', { categoryId: 'fatura', description: 'PIX ENVIADO' }),
+    debit('outra-categoria', { categoryId: 'casa' }),
+    debit('mercado', { description: 'MERCADO' }),
+  ], categories);
+  assert.deepEqual(debits.map(({ id }) => id), ['descrito', 'marcado']);
 });

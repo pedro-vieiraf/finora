@@ -37,7 +37,9 @@ import { getCategories, type Category } from '@/services/categories-api';
 import type { RecurrenceStatus } from '@/services/recurrences-api';
 import type { TrackedSubscription } from '@/services/tracked-subscriptions-api';
 import { maskMoney } from '@/utils/privacy';
-import { summarizeRecurrences, sumMonthlySubscriptions } from '@/utils/recurrence-summary';
+import {
+  countTrackedSubscriptions, isInterruptedSubscription, summarizeRecurrences, sumMonthlySubscriptions,
+} from '@/utils/recurrence-summary';
 
 type Filter = 'ALL' | RecurrenceStatus;
 
@@ -90,7 +92,7 @@ export function RecurrencesMobileView() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await loadScreenData();
+    await Promise.all([loadScreenData(), tracked.refresh()]);
     setRefreshing(false);
   };
 
@@ -99,6 +101,7 @@ export function RecurrencesMobileView() {
   const categoryNames = useMemo(() => new Map(categories.map((category) => [category.id, category.name])), [categories]);
   const summary = useMemo(() => summarizeRecurrences(recurrences), [recurrences]);
   const monthlyTotal = sumMonthlySubscriptions(summary.monthlyExpenseTotal, tracked.subscriptions);
+  const trackedCount = countTrackedSubscriptions(tracked.subscriptions);
   const totalLoading = (loading && recurrences.length === 0) || (!tracked.loaded && !tracked.unavailable);
 
   const visible = useMemo(
@@ -218,8 +221,8 @@ export function RecurrencesMobileView() {
         <MonthFigures
           style={styles.figures}
           figures={[
-            { label: 'Regras ativas', value: String(summary.activeCount), tone: 'default' },
-            { label: `Vencem em ${summary.upcomingWindowDays} dias`, value: String(summary.upcomingCount), tone: 'default' },
+            { label: 'Fixos ativos', value: String(summary.activeCount + trackedCount.active), tone: 'default' },
+            { label: `Vencem em ${summary.upcomingWindowDays} dias`, value: String(summary.upcomingCount + trackedCount.upcoming), tone: 'default' },
           ]}
         />
         <AppText variant="label" tone="secondary" style={styles.note}>
@@ -248,14 +251,18 @@ export function RecurrencesMobileView() {
                       {!charge.sourceAvailable ? <Tag label="desatualizada" dashed /> : null}
                     </View>
                     <AppText variant="label" tone="secondary" numberOfLines={1}>
-                      {charge.source === 'CARD' ? 'Cartão' : 'Conta'} {charge.accountLabel}
+                      {isInterruptedSubscription(charge)
+                        ? `Última em ${shortDate(charge.lastChargeDate)}`
+                        : `${charge.source === 'CARD' ? 'Cartão' : 'Conta'} ${charge.accountLabel}`}
                     </AppText>
                   </View>
                   <View style={styles.amount}>
                     <AppText variant="bodyStrong" tone="expense" numeric>
                       {show(signedMoney(charge.amount, 'EXPENSE', charge.currency))}
                     </AppText>
-                    <AppText variant="label" tone="secondary" numeric>prevista {shortDate(charge.nextChargeDate)}</AppText>
+                    <AppText variant="label" tone="secondary" numeric>
+                      {isInterruptedSubscription(charge) ? 'fora do total' : `prevista ${shortDate(charge.nextChargeDate)}`}
+                    </AppText>
                   </View>
                   <IconButton name={ICONS.more} label={`Ações de ${charge.description}`} onPress={() => setMenuCharge(charge)} />
                 </View>
