@@ -166,12 +166,68 @@ export function summarizeRecurrences(
   };
 }
 
+type TrackedCharge = { amount: number; currency: string; nextChargeDate: string; sourceAvailable: boolean };
+
+/** Folga para o banco confirmar a cobrança antes de considerá-la interrompida. */
+const CHARGE_GRACE_DAYS = 10;
+
+/** A cobrança esperada não veio. Sem dados atualizados do banco, nada é concluído. */
+export function isInterruptedSubscription(
+  { nextChargeDate, sourceAvailable }: Pick<TrackedCharge, 'nextChargeDate' | 'sourceAvailable'>,
+  today = new Date(),
+) {
+  const expected = parseIsoLocalDate(nextChargeDate);
+  return sourceAvailable && expected !== null
+    && addDays(expected, CHARGE_GRACE_DAYS) < startOfLocalDay(today);
+}
+
+export function countTrackedSubscriptions(tracked: readonly TrackedCharge[], today = new Date()) {
+  const windowStart = startOfLocalDay(today);
+  const windowEnd = addDays(windowStart, UPCOMING_WINDOW_DAYS);
+
+  return {
+    active: tracked.filter((charge) => !isInterruptedSubscription(charge, today)).length,
+    upcoming: tracked.filter(({ nextChargeDate }) => {
+      const expected = parseIsoLocalDate(nextChargeDate);
+      return expected !== null && expected >= windowStart && expected <= windowEnd;
+    }).length,
+  };
+}
+
 export function sumMonthlySubscriptions(
   manualTotal: number,
-  tracked: readonly { amount: number; currency: string }[],
+  tracked: readonly TrackedCharge[],
+  today = new Date(),
 ): number {
-  return tracked.reduce(
+  return tracked.filter((charge) => !isInterruptedSubscription(charge, today)).reduce(
     (cents, charge) => cents + (charge.currency === 'BRL' ? Math.round(charge.amount * 100) : 0),
     Math.round(manualTotal * 100),
   ) / 100;
+}
+
+type ListedCharge = TrackedCharge & { description: string; accountLabel: string };
+
+/** Regra manual ou cobrança do Open Finance, na mesma lista. */
+export type FixedItem<R, C> = { active: boolean; date: string }
+  & ({ rule: R; charge?: undefined } | { charge: C; rule?: undefined });
+
+/** Todos os fixos pela próxima data. Regras inativas e cobranças interrompidas ficam no fim. */
+export function listFixedItems<R extends SummarizableRecurrence, C extends ListedCharge>(
+  recurrences: R[],
+  charges: readonly C[],
+  filters: RecurrenceFilters,
+  today = new Date(),
+): FixedItem<R, C>[] {
+  const query = filters.query.trim().toLocaleLowerCase('pt-BR');
+  const rules = filterRecurrences(recurrences, filters).map((rule): FixedItem<R, C> =>
+    ({ rule, active: rule.status === 'ACTIVE', date: rule.nextOccurrence }));
+  const listed = charges
+    .map((charge): FixedItem<R, C> & { charge: C } =>
+      ({ charge, active: !isInterruptedSubscription(charge, today), date: charge.nextChargeDate }))
+    .filter(({ charge, active }) =>
+      (filters.status === 'all' || active === (filters.status === 'ACTIVE'))
+      && `${charge.description} ${charge.accountLabel}`.toLocaleLowerCase('pt-BR').includes(query));
+
+  return [...rules, ...listed].sort((first, second) =>
+    Number(second.active) - Number(first.active) || first.date.slice(0, 10).localeCompare(second.date.slice(0, 10)));
 }

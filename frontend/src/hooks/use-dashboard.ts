@@ -6,7 +6,6 @@ import { useCreditCards } from '@/contexts/credit-cards-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useCardSpending } from '@/hooks/use-card-spending';
 import { useDashboardCreditCards } from '@/hooks/use-dashboard-credit-cards';
-import { useOpenFinanceCardBills } from '@/hooks/use-open-finance-card-bills';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
 import { getCategories, type Category } from '@/services/categories-api';
 import {
@@ -23,6 +22,7 @@ import {
   summarizeTransactions,
   sumAccountBalances,
 } from '@/utils/financial-summary';
+import type { ListedTransaction } from '@/utils/card-spending';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
 
 export type DashboardTransaction = {
@@ -35,6 +35,8 @@ export type DashboardTransaction = {
   type: Transaction['type'];
   pending: boolean;
   categoryName: string | null;
+  cardName: string | null;
+  billPayment: boolean;
 };
 
 export type DashboardBill = {
@@ -46,6 +48,8 @@ export type DashboardBill = {
   note: string;
   cardId: string | null;
   invoiceId: string | null;
+  /** Fatura emitida de cartão conectado, com página própria. */
+  connected?: { cardId: string; billId: string };
 };
 
 
@@ -61,10 +65,11 @@ export function useDashboard(recentLimit: number) {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
-  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
+  const {
+    cards: connectedCards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, closedBills, cardNotice,
+  } = useCardSpending(transactions);
   const { refreshCreditCards } = useCreditCards();
   const { recurrences, refreshRecurrences } = useRecurrences();
-  const { cards: connectedCards } = useOpenFinanceCardBills();
   const creditCards = useDashboardCreditCards(connectedCards);
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -128,7 +133,7 @@ export function useDashboard(recentLimit: number) {
     const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
     const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
 
-    return sortTransactionsByTimestampDescending(transactions)
+    return sortTransactionsByTimestampDescending<ListedTransaction>([...transactions, ...cardTransactions])
       .slice(0, recentLimit)
       .map((transaction) => {
         const { title, detail, categoryName } = describeTransaction(
@@ -138,16 +143,20 @@ export function useDashboard(recentLimit: number) {
         return {
           id: transaction.id,
           title,
-          detail,
+          detail: transaction.card
+            ? transaction.card.installment ?? (transaction.amount < 0 ? 'Estorno' : '')
+            : detail,
           timestamp: transaction.timestamp,
           amount: transaction.amount,
           currency: transaction.currency,
           type: transaction.type,
           pending: transaction.pending === true,
           categoryName,
+          cardName: transaction.card?.name ?? null,
+          billPayment: billPaymentIds.has(transaction.id),
         };
       });
-  }, [accounts, billPaymentIds, categories, recentLimit, transactions]);
+  }, [accounts, billPaymentIds, cardTransactions, categories, recentLimit, transactions]);
 
   const bills = useMemo<DashboardBill[]>(() => {
     // Uma linha por cartão: a próxima fatura com saldo restante.
@@ -167,7 +176,19 @@ export function useDashboard(recentLimit: number) {
       cardId: card.id,
       invoiceId: invoice.id,
     }));
+    const closed = closedBills.map(({ card, bill, remaining }) => ({
+      id: `closed-bill:${bill.id}`,
+      name: card.bankName,
+      dueDate: bill.dueDate,
+      amount: remaining,
+      currency: bill.currency ?? card.currency ?? 'BRL',
+      note: 'Fechada',
+      cardId: null,
+      invoiceId: null,
+      connected: { cardId: card.id, billId: bill.id },
+    }));
     const connected = connectedCards.flatMap((card) => {
+      if (closedBills.some((item) => item.card.id === card.id)) return [];
       const month = card.nextCycle ?? card.nextDueDate?.slice(0, 7);
       const forecast = card.forecasts?.find((item) => item.month === month);
       const amount = forecast?.total ?? card.openBalance;
@@ -183,9 +204,9 @@ export function useDashboard(recentLimit: number) {
         invoiceId: null,
       }];
     });
-    return [...manual, ...connected]
+    return [...manual, ...closed, ...connected]
       .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
-  }, [connectedCards, creditCards.entries]);
+  }, [closedBills, connectedCards, creditCards.entries]);
 
   const agenda = useMemo(() => {
     const items = buildAgenda({
@@ -193,13 +214,14 @@ export function useDashboard(recentLimit: number) {
       subscriptions,
       invoices: creditCards.entries,
       connectedCards,
+      closedBills,
     });
     return projectAgendaBalance(
       items.map((item) => ({ ...item, title: formatDescriptionForDisplay(item.title) })),
       sumAccountBalances(checkingAccounts),
       new Set(checkingAccounts.map((account) => account.id)),
     );
-  }, [checkingAccounts, connectedCards, creditCards.entries, recurrences, subscriptions]);
+  }, [checkingAccounts, closedBills, connectedCards, creditCards.entries, recurrences, subscriptions]);
 
   const initialLoading = !hasLoadedOnce && (accountsLoading || transactionsLoading);
 
@@ -223,6 +245,7 @@ export function useDashboard(recentLimit: number) {
     initialLoading,
     refreshing,
     error: accountsError ?? transactionsError ?? categoriesError,
-    refresh,
+    // Os cartões já recarregam ao focar a tela; aqui é o pedido explícito.
+    refresh: async () => { await Promise.all([refresh(), refreshCards()]); },
   };
 }

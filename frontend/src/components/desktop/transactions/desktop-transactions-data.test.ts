@@ -160,3 +160,27 @@ test('pagina e limita a página ao total disponível', () => {
   assert.equal(lastPage.rangeStart, 21);
   assert.equal(lastPage.rangeEnd, 25);
 });
+
+test('filtra só as compras do cartão e navega por mês pela data de referência', () => {
+  const transactions = [
+    makeTransaction({ description: 'Conta' }),
+    makeTransaction({ description: 'Cartão', card: {} }),
+    makeTransaction({ description: 'Cartão em outubro', card: {}, timestamp: new Date(2026, 9, 5).toISOString() }),
+  ];
+  const names = (reference: Date) => filterDesktopTransactions(
+    transactions, makeFilters({ type: 'card', period: 'current-month' }), reference,
+  ).map(({ description }) => description);
+
+  assert.deepEqual(names(REFERENCE), ['Cartão']);
+  assert.deepEqual(names(new Date(2026, 9, 1)), ['Cartão em outubro']);
+});
+
+test('busca pela descrição, categoria ou conta', () => {
+  const transactions = [
+    makeTransaction({ description: 'Pix', category: 'Moradia', accountLabel: 'Conta Azul' }),
+    makeTransaction({ description: 'Loja', category: 'Lazer', accountLabel: 'Conta Verde' }),
+  ];
+  for (const query of ['pix', 'moradia', 'azul']) {
+    assert.deepEqual(filterDesktopTransactions(transactions, makeFilters({ query })).map(({ description }) => description), ['Pix']);
+  }
+});

@@ -315,7 +315,7 @@ export function AccountDetailsMobileView() {
           ]}
         />
         <AppText variant="label" tone="secondary" style={styles.note}>
-          Transferências entre contas ficam fora destes totais.
+          Transferências entre contas ficam fora destes totais. O pagamento de fatura entra em “Saiu”, porque sai desta conta.
         </AppText>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll} contentContainerStyle={styles.filters}>

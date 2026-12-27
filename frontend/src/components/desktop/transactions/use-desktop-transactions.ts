@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useAccounts } from '@/contexts/accounts-context';
 import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
+import { useTransactionsShortcut } from '@/hooks/use-transactions-shortcut';
 import { getCategories, type Category } from '@/services/categories-api';
 import { BILL_PAYMENT_LABEL } from '@/utils/card-spending';
 import { getActiveAccounts, summarizeTransactions } from '@/utils/financial-summary';
@@ -32,7 +33,9 @@ export function useDesktopTransactions() {
     error: transactionsError,
     refreshTransactions,
   } = useOperationalTransactions();
-  const { spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
+  const {
+    cards, refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice, bills,
+  } = useCardSpending(transactions);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -41,7 +44,8 @@ export function useDesktopTransactions() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [query, setQuery] = useState('');
-  const [period, setPeriod] = useState<PeriodFilter>('all');
+  const [period, setPeriod] = useState<PeriodFilter>('current-month');
+  const [monthOffset, setMonthOffset] = useState(0);
   const [accountId, setAccountId] = useState('all');
   const [categoryId, setCategoryId] = useState('all');
   const [type, setType] = useState<TransactionTypeFilter>('all');
@@ -114,6 +118,21 @@ export function useDesktopTransactions() {
     setPage(1);
   }, []);
 
+  const changeMonth = useCallback((offset: number) => {
+    setMonthOffset((current) => Math.min(current + offset, 0));
+    setPage(1);
+  }, []);
+
+  const selectedMonth = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+  }, [monthOffset]);
+  // Só "Por mês" acompanha as setas; os demais períodos partem de hoje.
+  const referenceDate = useMemo(
+    () => (period === 'current-month' ? selectedMonth : new Date()),
+    [period, selectedMonth],
+  );
+
   const changeAccount = useCallback((value: string) => {
     setAccountId(value);
     setPage(1);
@@ -152,7 +171,7 @@ export function useDesktopTransactions() {
   );
 
   const mappedTransactions = useMemo<DesktopTransaction[]>(() => {
-    const mapped = transactions.map((transaction) => {
+    const mapped = [...transactions, ...cardTransactions].map((transaction) => {
       const row = mapDesktopTransaction(transaction, accountsById, categoriesById);
       return billPaymentIds.has(transaction.id) ? { ...row, category: BILL_PAYMENT_LABEL } : row;
     });
@@ -162,7 +181,7 @@ export function useDesktopTransactions() {
         new Date(second.timestamp).getTime() -
         new Date(first.timestamp).getTime(),
     );
-  }, [accountsById, billPaymentIds, categoriesById, transactions]);
+  }, [accountsById, billPaymentIds, cardTransactions, categoriesById, transactions]);
 
   const filters = useMemo<DesktopTransactionFilters>(
     () => ({
@@ -178,8 +197,8 @@ export function useDesktopTransactions() {
   );
 
   const filteredTransactions = useMemo(
-    () => filterDesktopTransactions(mappedTransactions, filters),
-    [filters, mappedTransactions],
+    () => filterDesktopTransactions(mappedTransactions, filters, referenceDate),
+    [filters, mappedTransactions, referenceDate],
   );
 
   const summary = useMemo(
@@ -187,8 +206,9 @@ export function useDesktopTransactions() {
       spendingTransactions.map((transaction) =>
         mapDesktopTransaction(transaction, accountsById, categoriesById)),
       filters,
+      referenceDate,
     )),
-    [accountsById, categoriesById, filters, spendingTransactions],
+    [accountsById, categoriesById, filters, referenceDate, spendingTransactions],
   );
 
   const pagination = useMemo(
@@ -198,14 +218,14 @@ export function useDesktopTransactions() {
 
   const hasActiveFilters =
     query.trim() !== '' ||
-    period !== 'all' ||
+    period !== 'current-month' ||
     accountId !== 'all' ||
     categoryId !== 'all' ||
     type !== 'all';
 
   const clearFilters = useCallback(() => {
     setQuery('');
-    setPeriod('all');
+    setPeriod('current-month');
     setAccountId('all');
     setCategoryId('all');
     setType('all');
@@ -213,6 +233,16 @@ export function useDesktopTransactions() {
     setCustomEnd('');
     setPage(1);
   }, []);
+
+  useTransactionsShortcut((shortcutType, offset) => {
+    clearFilters();
+    setType(shortcutType === 'INCOME' ? 'income' : 'expense');
+    setMonthOffset(offset);
+  }, (search) => {
+    clearFilters();
+    setPeriod('all');
+    setQuery(search);
+  });
 
   const isInitialLoading =
     !hasLoadedOnce &&
@@ -222,6 +252,12 @@ export function useDesktopTransactions() {
     accountsError ?? transactionsError ?? categoriesError;
 
   return {
+    cards,
+    bills,
+    billPaymentIds,
+    selectedMonth,
+    canGoForward: monthOffset < 0,
+    changeMonth,
     accounts,
     activeAccounts,
     categories,
@@ -234,7 +270,8 @@ export function useDesktopTransactions() {
     isInitialLoading,
     refreshing,
     errorMessage,
-    refreshAll,
+    // Os cartões já recarregam ao focar a tela; aqui é o pedido explícito.
+    refreshAll: async () => { await Promise.all([refreshAll(), refreshCards()]); },
     query,
     setQuery: changeQuery,
     period,

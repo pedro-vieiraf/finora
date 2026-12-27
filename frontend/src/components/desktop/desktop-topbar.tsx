@@ -28,6 +28,7 @@ import {
   getDefaultTransactionDescription,
 } from '@/components/desktop/desktop-format';
 import { useAccounts } from '@/contexts/accounts-context';
+import { transactionsSearch } from '@/hooks/use-transactions-shortcut';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useTransactions } from '@/contexts/transactions-context';
@@ -393,10 +394,14 @@ export function DesktopTopbar() {
     });
   }
 
+  function openTransactions(search: string) {
+    closeSearch();
+    router.navigate(transactionsSearch(search));
+  }
+
   function handleSearchSubmit() {
     if (results.transactions.length > 0) {
-      closeSearch();
-      router.navigate('/transactions');
+      openTransactions(query.trim());
       return;
     }
 
@@ -411,8 +416,7 @@ export function DesktopTopbar() {
       return;
     }
 
-    closeSearch();
-    router.navigate('/transactions');
+    if (normalizedQuery) openTransactions(query.trim());
   }
 
   function handleSearchBlur() {
@@ -493,10 +497,7 @@ export function DesktopTopbar() {
                         key={transaction.id}
                         title={transaction.title}
                         meta={transaction.meta}
-                        onPress={() => {
-                          closeSearch();
-                          router.navigate('/transactions');
-                        }}
+                        onPress={() => openTransactions(transaction.title)}
                       />
                     ))}
                   </SearchGroup>

@@ -88,8 +88,8 @@ class TrackedSubscriptionsTest {
 
     assertThat(service.findAll().getFirst().amount()).isEqualByComparingTo("44.90");
     verify(jdbc).update(contains("SET initial_amount"), eq(new BigDecimal("44.90")),
-        eq(LocalDate.parse("2026-02-28")), eq(tracked.id()),
-        eq(tracked.initialDate()), eq(tracked.initialAmount()));
+        eq(LocalDate.parse("2026-02-28")), eq("BRL"), eq(tracked.id()),
+        eq(tracked.initialDate()), eq(tracked.initialAmount()), eq("BRL"));
     var fallback = service.findAll().getFirst();
     assertThat(fallback.amount()).isEqualByComparingTo("44.90");
     assertThat(fallback.nextChargeDate()).isEqualTo("2026-03-31");

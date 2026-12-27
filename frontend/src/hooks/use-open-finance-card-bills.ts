@@ -11,27 +11,22 @@ export function useOpenFinanceCardBills() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const refresh = useCallback(async () => {
+    try {
+      setCards(await getOpenFinanceCardBills());
+      setError(false);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      void getOpenFinanceCardBills().then(
-        (result) => {
-          if (active) {
-            setCards(result);
-            setError(false);
-            setLoading(false);
-          }
-        },
-        () => {
-          if (active) {
-            setError(true);
-            setLoading(false);
-          }
-        },
-      );
-      return () => { active = false; };
-    }, []),
+      void refresh();
+    }, [refresh]),
   );
 
-  return { cards, loading, error };
+  return { cards, loading, error, refresh };
 }

@@ -10,7 +10,8 @@ export type TransactionTypeFilter =
   | 'all'
   | 'income'
   | 'expense'
-  | 'transfer';
+  | 'transfer'
+  | 'card';
 
 export type DesktopTransactionFilters = {
   query: string;
@@ -24,18 +25,22 @@ export type DesktopTransactionFilters = {
 
 export type FilterableTransaction = {
   description: string;
+  category?: string;
+  accountLabel?: string;
   categoryId: string | null;
   accountId: string;
   destinationAccountId: string | null;
   timestamp: string;
   type: 'INCOME' | 'EXPENSE' | 'TRANSFER';
+  /** Presente nas compras e estornos de cartão conectado. */
+  card?: unknown;
 };
 
 export const TRANSACTIONS_PAGE_SIZE = 12;
 
 export const PERIOD_OPTIONS: { label: string; value: PeriodFilter }[] = [
   { label: 'Todo o período', value: 'all' },
-  { label: 'Mês atual', value: 'current-month' },
+  { label: 'Por mês', value: 'current-month' },
   { label: 'Últimos 3 meses', value: 'last-3-months' },
   { label: 'Últimos 6 meses', value: 'last-6-months' },
   { label: 'Ano atual', value: 'current-year' },
@@ -47,13 +52,14 @@ export const TYPE_OPTIONS: {
   value: TransactionTypeFilter;
 }[] = [
   { label: 'Todos', value: 'all' },
+  { label: 'Cartão', value: 'card' },
   { label: 'Receitas', value: 'income' },
   { label: 'Despesas', value: 'expense' },
   { label: 'Transferências', value: 'transfer' },
 ];
 
 const API_TYPE_BY_FILTER: Record<
-  Exclude<TransactionTypeFilter, 'all'>,
+  Exclude<TransactionTypeFilter, 'all' | 'card'>,
   FilterableTransaction['type']
 > = {
   income: 'INCOME',
@@ -171,7 +177,9 @@ export function filterDesktopTransactions<T extends FilterableTransaction>(
   );
 
   return transactions.filter((transaction) => {
-    if (
+    if (filters.type === 'card') {
+      if (!transaction.card) return false;
+    } else if (
       filters.type !== 'all' &&
       transaction.type !== API_TYPE_BY_FILTER[filters.type]
     ) {
@@ -202,7 +210,8 @@ export function filterDesktopTransactions<T extends FilterableTransaction>(
       }
     }
 
-    if (query && !normalize(transaction.description).includes(query)) {
+    const { description, category = '', accountLabel = '' } = transaction;
+    if (query && !normalize(`${description} ${category} ${accountLabel}`).includes(query)) {
       return false;
     }
 
