@@ -16,7 +16,8 @@ export function isBillPaymentCategory(category: Pick<Category, 'name'>) {
   return normalize(category.name) === normalize(BILL_PAYMENT_LABEL);
 }
 
-function describesBillPayment(description: string | null) {
+/** Se o texto do banco parece o pagamento de uma fatura. */
+export function describesBillPayment(description: string | null) {
   const text = normalize(description ?? '');
   return text.includes('FATURA') || (text.includes('CARTAO') && !text.includes('COMPRA'));
 }

@@ -106,14 +106,35 @@ export function DashboardView({ variant }: { variant: Variant }) {
     <AppText variant="label" tone="secondary" style={styles.cardNotice}>{data.cardNotice}</AppText>
   ) : null;
 
+  const openBill = (bill: DashboardBill | undefined) => {
+    if (bill?.cardId && bill.invoiceId) {
+      router.push({ pathname: '/credit-cards/[id]/invoices/[invoiceId]', params: { id: bill.cardId, invoiceId: bill.invoiceId } });
+    } else if (bill?.connected) {
+      router.push(connectedBillHref(bill.connected.cardId, bill.connected.billId));
+    } else {
+      router.push('/credit-cards');
+    }
+  };
+
+  const visibleAgenda = data.agenda.slice(0, desktop ? 8 : 5);
+  // Atrasadas, sem vencimento ou além da agenda: só o que ainda não apareceu nela.
+  const otherBills = data.bills.filter((bill) => !visibleAgenda.some((item) => item.id === bill.id));
+
   const agenda = (
     <Section title="Próximos 30 dias" action={{ label: 'Ver fixos', href: '/recurrences' }}>
       {data.agenda.length === 0 ? (
         <EmptyState text="Nenhum fixo ou fatura vence nos próximos 30 dias." />
       ) : (
         <ListSurface>
-          {data.agenda.slice(0, desktop ? 8 : 5).map((item, index) => (
-            <AgendaRow key={item.id} item={item} first={index === 0} show={show} styles={styles} />
+          {visibleAgenda.map((item, index) => (
+            <AgendaRow
+              key={item.id}
+              item={item}
+              first={index === 0}
+              show={show}
+              styles={styles}
+              onPress={item.kind === 'bill' ? () => openBill(data.bills.find((bill) => bill.id === item.id)) : undefined}
+            />
           ))}
         </ListSurface>
       )}
@@ -125,25 +146,17 @@ export function DashboardView({ variant }: { variant: Variant }) {
     </Section>
   );
 
-  const bills = data.bills.length > 0 ? (
-    <Section title="Faturas" action={{ label: 'Cartões', href: '/credit-cards' }}>
+  const bills = otherBills.length > 0 ? (
+    <Section title="Outras faturas" action={{ label: 'Cartões', href: '/credit-cards' }}>
       <ListSurface>
-        {data.bills.map((bill, index) => (
+        {otherBills.map((bill, index) => (
           <BillRow
             key={bill.id}
             bill={bill}
             first={index === 0}
             show={show}
             styles={styles}
-            onPress={() =>
-              bill.cardId && bill.invoiceId
-                ? router.push({
-                    pathname: '/credit-cards/[id]/invoices/[invoiceId]',
-                    params: { id: bill.cardId, invoiceId: bill.invoiceId },
-                  })
-                : router.push(bill.connected
-                  ? connectedBillHref(bill.connected.cardId, bill.connected.billId) : '/credit-cards')
-            }
+            onPress={() => openBill(bill)}
           />
         ))}
       </ListSurface>
@@ -161,11 +174,13 @@ export function DashboardView({ variant }: { variant: Variant }) {
               key={transaction.id}
               first={index === 0}
               title={transaction.title}
-              detail={`${relativeDay(transaction.timestamp)} · ${transaction.detail}`}
+              detail={[relativeDay(transaction.timestamp), transaction.detail].filter(Boolean).join(' · ')}
+              detailTag={transaction.cardName ?? undefined}
               amount={transaction.amount}
               currency={transaction.currency}
-              type={transaction.type}
-              iconName={transactionIcon(transaction.type, transaction.categoryName)}
+              type={transaction.billPayment ? 'TRANSFER' : transaction.amount < 0 ? 'INCOME' : transaction.type}
+              direction={transaction.billPayment ? 'out' : undefined}
+              iconName={transaction.cardName ? ICONS.card : transactionIcon(transaction.type, transaction.categoryName)}
               tags={transaction.pending ? [{ label: 'pendente', dashed: true }] : undefined}
             />
           ))}
@@ -288,17 +303,19 @@ function AgendaRow({
   first,
   show,
   styles,
+  onPress,
 }: {
   item: ProjectedAgendaItem;
   first: boolean;
   show: (value: string) => string;
   styles: Styles;
+  onPress?: () => void;
 }) {
   const date = parseDateKey(item.date);
   const sign = item.kind === 'income' ? '+ ' : '− ';
   const tone = item.kind === 'income' ? 'income' : item.kind === 'bill' ? 'debt' : 'default';
-  return (
-    <View style={[styles.listRow, !first && styles.listRowBorder]}>
+  const content = (
+    <>
       <View style={styles.day}>
         <AppText variant="heading" numeric>{date.getDate()}</AppText>
         <AppText variant="caption" tone="secondary">{formatShortDate(date).split(' ')[1]}</AppText>
@@ -317,7 +334,17 @@ function AgendaRow({
           <AppText variant="caption" tone="secondary">na fatura</AppText>
         )}
       </View>
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={[styles.listRow, !first && styles.listRowBorder]}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.listRow, !first && styles.listRowBorder, pressed && { opacity: 0.7 }]}
+    >
+      {content}
+    </Pressable>
   );
 }
 

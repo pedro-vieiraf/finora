@@ -32,15 +32,16 @@ import {
   frequencyLabel,
   recurrenceDescription,
 } from '@/components/recurrences/recurrence-utils';
-import { TrackedSubscriptionsSection, useTrackedSubscriptions } from '@/components/recurrences/tracked-subscriptions-section';
+import { FixedTotalCard, useTrackedSubscriptions } from '@/components/recurrences/tracked-subscriptions-section';
 import { useAccounts } from '@/contexts/accounts-context';
 import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { getCategories, type Category } from '@/services/categories-api';
 import type { Recurrence } from '@/services/recurrences-api';
+import type { TrackedSubscription } from '@/services/tracked-subscriptions-api';
 import {
-  filterRecurrences,
+  listFixedItems,
   countTrackedSubscriptions,
   summarizeRecurrences,
   type RecurrenceStatusFilter,
@@ -146,11 +147,11 @@ type FormTarget =
   | { mode: 'edit'; recurrence: Recurrence }
   | null;
 
-type MenuAnchor = {
-  recurrence: Recurrence;
-  left: number;
-  top: number;
-};
+type MenuTarget =
+  | { recurrence: Recurrence; charge?: undefined }
+  | { charge: TrackedSubscription; recurrence?: undefined };
+
+type MenuAnchor = MenuTarget & { left: number; top: number };
 
 type ConfirmTarget = {
   action: 'cancel' | 'delete';
@@ -158,15 +159,15 @@ type ConfirmTarget = {
 };
 
 type RecurrenceRowProps = {
-  recurrence: Recurrence;
+  recurrence: Pick<Recurrence,
+    'type' | 'description' | 'amount' | 'currency' | 'frequency' | 'nextOccurrence' | 'status'>;
   accountName: string;
   categoryName: string;
   isLast: boolean;
   disabled: boolean;
-  onOpenMenu: (
-    event: GestureResponderEvent,
-    recurrence: Recurrence,
-  ) => void;
+  /** Última cobrança do banco, quando a esperada não veio. */
+  lastCharge?: string;
+  onOpenMenu: (event: GestureResponderEvent) => void;
 };
 
 function RecurrenceRow({
@@ -175,6 +176,7 @@ function RecurrenceRow({
   categoryName,
   isLast,
   disabled,
+  lastCharge,
   onOpenMenu,
 }: RecurrenceRowProps) {
   const { styles, desktopColors } = useLegacyThemedStyles(makeStyles);
@@ -252,7 +254,7 @@ function RecurrenceRow({
 
       <View style={styles.nextCell}>
         <Text style={styles.dateText} numberOfLines={1}>
-          {formatRecurrenceDate(recurrence.nextOccurrence)}
+          {lastCharge ? `Última ${formatRecurrenceDate(lastCharge)}` : formatRecurrenceDate(recurrence.nextOccurrence)}
         </Text>
       </View>
 
@@ -275,7 +277,7 @@ function RecurrenceRow({
               isActive ? styles.statusTextActive : styles.statusTextInactive,
             ]}
           >
-            {isActive ? 'Ativa' : 'Inativa'}
+            {isActive ? 'Ativa' : lastCharge ? 'Parada' : 'Inativa'}
           </Text>
         </View>
       </View>
@@ -285,7 +287,7 @@ function RecurrenceRow({
           accessibilityRole="button"
           accessibilityLabel={`Ações de ${recurrenceDescription(recurrence)}`}
           disabled={disabled}
-          onPress={(event) => onOpenMenu(event, recurrence)}
+          onPress={onOpenMenu}
           style={({ pressed }) => [
             styles.actionsButton,
             pressed && styles.actionsButtonPressed,
@@ -426,16 +428,17 @@ export function DesktopRecurrences() {
   );
   const tracked = useTrackedSubscriptions();
   const trackedCount = countTrackedSubscriptions(tracked.subscriptions);
+  const activeCount = summary.activeCount + trackedCount.active;
   const fixedCount = summary.totalCount + tracked.subscriptions.length;
 
-  const filteredRecurrences = useMemo(
+  const visibleItems = useMemo(
     () =>
-      filterRecurrences(recurrences, {
+      listFixedItems(recurrences, tracked.subscriptions, {
         query,
         status,
         accountNameById,
       }),
-    [accountNameById, query, recurrences, status],
+    [accountNameById, query, recurrences, status, tracked.subscriptions],
   );
 
   const isInitialLoading =
@@ -452,7 +455,7 @@ export function DesktopRecurrences() {
     {
       key: 'active',
       label: 'Fixos ativos',
-      value: String(summary.activeCount + trackedCount.active),
+      value: String(activeCount),
       hint:
         fixedCount === 1
           ? '1 fixo no total'
@@ -494,10 +497,7 @@ export function DesktopRecurrences() {
     setFormTarget({ mode: 'edit', recurrence });
   }
 
-  function openRowMenu(
-    event: GestureResponderEvent,
-    recurrence: Recurrence,
-  ) {
+  function openRowMenu(event: GestureResponderEvent, target: MenuTarget) {
     if (actionsDisabled) {
       return;
     }
@@ -505,7 +505,7 @@ export function DesktopRecurrences() {
     const { pageX, pageY } = event.nativeEvent;
 
     setMenuAnchor({
-      recurrence,
+      ...target,
       left: Math.min(
         Math.max(pageX - ROW_MENU_WIDTH + 24, 12),
         Math.max(12, windowWidth - ROW_MENU_WIDTH - 12),
@@ -674,7 +674,7 @@ export function DesktopRecurrences() {
         </View>
       </View>
 
-      <TrackedSubscriptionsSection tracked={tracked} desktop />
+      <FixedTotalCard tracked={tracked} />
 
       <View style={styles.summaryGrid}>
         {summaryCards.map((card) => (
@@ -760,8 +760,8 @@ export function DesktopRecurrences() {
 
         <View style={styles.filtersFooter}>
           <Text style={styles.filterHint}>
-            {filteredRecurrences.length}{' '}
-            {filteredRecurrences.length === 1
+            {visibleItems.length}{' '}
+            {visibleItems.length === 1
               ? 'fixo exibido'
               : 'fixos exibidos'}
           </Text>
@@ -782,7 +782,7 @@ export function DesktopRecurrences() {
         </View>
       </View>
 
-      {error && recurrences.length > 0 ? (
+      {error && fixedCount > 0 ? (
         <InlineFeedback
           variant="error"
           title="Não foi possível atualizar os fixos"
@@ -795,7 +795,7 @@ export function DesktopRecurrences() {
           <ActivityIndicator size="large" color={desktopColors.primary} />
           <Text style={styles.loadingText}>Carregando fixos...</Text>
         </View>
-      ) : error && recurrences.length === 0 ? (
+      ) : error && fixedCount === 0 ? (
         <View style={styles.stateCard}>
           <View style={styles.stateIcon}>
             <Icon
@@ -827,9 +827,9 @@ export function DesktopRecurrences() {
               <Text style={styles.tableTitle}>Fixos</Text>
               <Text style={styles.tableSubtitle}>
                 {hasActiveFilters
-                  ? `${filteredRecurrences.length} de ${summary.totalCount} após os filtros`
-                  : `${summary.totalCount} ${
-                      summary.totalCount === 1
+                  ? `${visibleItems.length} de ${fixedCount} após os filtros`
+                  : `${fixedCount} ${
+                      fixedCount === 1
                         ? 'fixo cadastrado'
                         : 'fixos cadastrados'
                     }`}
@@ -838,17 +838,17 @@ export function DesktopRecurrences() {
 
             <View style={styles.tableCounters}>
               <Text style={styles.tableCounter}>
-                {summary.activeCount} ativa
-                {summary.activeCount === 1 ? '' : 's'}
+                {activeCount} ativa
+                {activeCount === 1 ? '' : 's'}
               </Text>
               <Text style={styles.tableCounter}>
-                {summary.inactiveCount} inativa
-                {summary.inactiveCount === 1 ? '' : 's'}
+                {fixedCount - activeCount} inativa
+                {fixedCount - activeCount === 1 ? '' : 's'}
               </Text>
             </View>
           </View>
 
-          {summary.totalCount === 0 ? (
+          {fixedCount === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.stateIcon}>
                 <Icon
@@ -874,7 +874,7 @@ export function DesktopRecurrences() {
                 <Text style={styles.emptyButtonText}>Novo fixo</Text>
               </Pressable>
             </View>
-          ) : filteredRecurrences.length === 0 ? (
+          ) : visibleItems.length === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.stateIcon}>
                 <Icon
@@ -923,23 +923,42 @@ export function DesktopRecurrences() {
                 <View style={styles.actionsCell} />
               </View>
 
-              {filteredRecurrences.map((recurrence, index) => (
+              {visibleItems.map(({ rule, charge, active }, index) => rule ? (
                 <RecurrenceRow
-                  key={recurrence.id}
-                  recurrence={recurrence}
+                  key={rule.id}
+                  recurrence={rule}
                   accountName={
-                    accountsById.get(recurrence.accountId)?.name ??
+                    accountsById.get(rule.accountId)?.name ??
                     'Conta excluída'
                   }
                   categoryName={
-                    recurrence.categoryId
-                      ? (categoriesById.get(recurrence.categoryId)?.name ??
+                    rule.categoryId
+                      ? (categoriesById.get(rule.categoryId)?.name ??
                         'Categoria indisponível')
                       : 'Sem categoria'
                   }
-                  isLast={index === filteredRecurrences.length - 1}
+                  isLast={index === visibleItems.length - 1}
                   disabled={actionsDisabled}
-                  onOpenMenu={openRowMenu}
+                  onOpenMenu={(event) => openRowMenu(event, { recurrence: rule })}
+                />
+              ) : (
+                <RecurrenceRow
+                  key={charge.id}
+                  recurrence={{
+                    type: 'EXPENSE',
+                    description: charge.description,
+                    amount: charge.amount,
+                    currency: charge.currency,
+                    frequency: 'MONTHLY',
+                    nextOccurrence: charge.nextChargeDate,
+                    status: active ? 'ACTIVE' : 'INACTIVE',
+                  }}
+                  accountName={charge.accountLabel}
+                  categoryName={charge.sourceAvailable ? 'Open Finance' : 'Open Finance, desatualizada'}
+                  lastCharge={active ? undefined : charge.lastChargeDate}
+                  isLast={index === visibleItems.length - 1}
+                  disabled={actionsDisabled}
+                  onOpenMenu={(event) => openRowMenu(event, { charge })}
                 />
               ))}
             </>
@@ -972,7 +991,23 @@ export function DesktopRecurrences() {
                 { left: menuAnchor.left, top: menuAnchor.top },
               ]}
             >
-              <Pressable
+              {menuAnchor.charge ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const { charge } = menuAnchor;
+                    setMenuAnchor(null);
+                    void tracked.stopTracking(charge.id);
+                  }}
+                  style={({ pressed }) => [
+                    styles.rowMenuItem,
+                    pressed && styles.rowMenuItemPressed,
+                  ]}
+                >
+                  <Icon name="delete" size={15} color={desktopColors.expense} />
+                  <Text style={[styles.rowMenuText, styles.rowMenuDangerText]}>Parar de acompanhar</Text>
+                </Pressable>
+              ) : <><Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   const { recurrence } = menuAnchor;
@@ -1054,7 +1089,7 @@ export function DesktopRecurrences() {
                 <Text style={[styles.rowMenuText, styles.rowMenuDangerText]}>
                   Excluir
                 </Text>
-              </Pressable>
+              </Pressable></>}
             </View>
           ) : null}
         </View>

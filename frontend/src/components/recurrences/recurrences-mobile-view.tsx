@@ -34,24 +34,21 @@ import { usePrivacy } from '@/contexts/privacy-context';
 import { useRecurrences } from '@/contexts/recurrences-context';
 import { useAppTheme } from '@/contexts/theme-context';
 import { getCategories, type Category } from '@/services/categories-api';
-import type { RecurrenceStatus } from '@/services/recurrences-api';
 import type { TrackedSubscription } from '@/services/tracked-subscriptions-api';
 import { maskMoney } from '@/utils/privacy';
 import {
-  countTrackedSubscriptions, isInterruptedSubscription, summarizeRecurrences, sumMonthlySubscriptions,
+  countTrackedSubscriptions, listFixedItems, summarizeRecurrences, sumMonthlySubscriptions, type RecurrenceStatusFilter,
 } from '@/utils/recurrence-summary';
 
-type Filter = 'ALL' | RecurrenceStatus;
-
-const FILTERS: { label: string; value: Filter }[] = [
-  { label: 'Todas', value: 'ALL' },
+const FILTERS: { label: string; value: RecurrenceStatusFilter }[] = [
+  { label: 'Todas', value: 'all' },
   { label: 'Ativas', value: 'ACTIVE' },
   { label: 'Inativas', value: 'INACTIVE' },
 ];
 
 const shortDate = (key: string) => formatShortDate(parseDateKey(key.slice(0, 10)));
 
-/** Fixos no celular: total mensal, cobranças do Open Finance e regras manuais. */
+/** Fixos no celular: total mensal e uma lista por data, com regras manuais e cobranças do Open Finance. */
 export function RecurrencesMobileView() {
   const router = useRouter();
   const { showToast } = useFeedback();
@@ -65,7 +62,7 @@ export function RecurrencesMobileView() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesError, setCategoriesError] = useState('');
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useState<RecurrenceStatusFilter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
   const [menuCharge, setMenuCharge] = useState<TrackedSubscription | null>(null);
@@ -104,9 +101,10 @@ export function RecurrencesMobileView() {
   const trackedCount = countTrackedSubscriptions(tracked.subscriptions);
   const totalLoading = (loading && recurrences.length === 0) || (!tracked.loaded && !tracked.unavailable);
 
+  const fixedCount = recurrences.length + tracked.subscriptions.length;
   const visible = useMemo(
-    () => (filter === 'ALL' ? recurrences : recurrences.filter((recurrence) => recurrence.status === filter)),
-    [filter, recurrences],
+    () => listFixedItems(recurrences, tracked.subscriptions, { query: '', status: filter, accountNameById: accountNames }),
+    [accountNames, filter, recurrences, tracked.subscriptions],
   );
 
   const openCreate = () => {
@@ -122,14 +120,14 @@ export function RecurrencesMobileView() {
   };
 
   let rules;
-  if (loading && recurrences.length === 0) {
+  if (totalLoading && fixedCount === 0) {
     rules = (
       <View style={styles.status}>
         <ActivityIndicator color={colors.primary} />
         <AppText tone="secondary">Carregando fixos</AppText>
       </View>
     );
-  } else if (error) {
+  } else if (error && fixedCount === 0) {
     rules = (
       <EmptyState
         title="Não foi possível carregar os fixos"
@@ -144,19 +142,48 @@ export function RecurrencesMobileView() {
   } else if (visible.length === 0) {
     rules = (
       <EmptyState
-        title={recurrences.length === 0 ? 'Nenhum fixo cadastrado' : 'Nada neste filtro'}
+        title={fixedCount === 0 ? 'Nenhum fixo cadastrado' : 'Nada neste filtro'}
         text={
-          recurrences.length === 0
+          fixedCount === 0
             ? 'Cadastre uma conta de luz, um aluguel ou um salário para que o lançamento seja criado sozinho na data.'
-            : 'Escolha outro filtro para ver as regras.'
+            : 'Escolha outro filtro para ver os fixos.'
         }
       />
     );
   } else {
     rules = (
       <ListSurface>
-        {visible.map((recurrence, index) => {
-          const active = recurrence.status === 'ACTIVE';
+        {visible.map((item, index) => {
+          if (item.charge) {
+            const { charge, active } = item;
+            return (
+              <View key={charge.id} style={[styles.row, styles.rowWithMenu, index > 0 && styles.rowBorder, !active && styles.inactive]}>
+                <RowIcon name={charge.source === 'CARD' ? ICONS.card : transactionIcon('EXPENSE', charge.description)} />
+                <View style={styles.rowText}>
+                  <View style={styles.inline}>
+                    <AppText variant="bodyMedium" numberOfLines={1} style={styles.shrink}>{charge.description}</AppText>
+                    {!charge.sourceAvailable ? <Tag label="desatualizada" dashed /> : null}
+                  </View>
+                  <AppText variant="label" tone="secondary" numberOfLines={1}>
+                    {active
+                      ? `${charge.source === 'CARD' ? 'Cartão' : 'Conta'} ${charge.accountLabel}`
+                      : `Última em ${shortDate(charge.lastChargeDate)}`}
+                  </AppText>
+                </View>
+                <View style={styles.amount}>
+                  <AppText variant="bodyStrong" tone={active ? 'expense' : 'secondary'} numeric>
+                    {show(signedMoney(charge.amount, 'EXPENSE', charge.currency))}
+                  </AppText>
+                  <AppText variant="label" tone="secondary" numeric>
+                    {active ? shortDate(charge.nextChargeDate) : 'fora do total'}
+                  </AppText>
+                </View>
+                <IconButton name={ICONS.more} label={`Ações de ${charge.description}`} onPress={() => setMenuCharge(charge)} />
+              </View>
+            );
+          }
+          const recurrence = item.rule;
+          const { active } = item;
           const title = recurrenceDescription(recurrence);
           const category = recurrence.categoryId ? categoryNames.get(recurrence.categoryId) ?? null : null;
           const amount = show(signedMoney(recurrence.amount, recurrence.type, recurrence.currency));
@@ -235,49 +262,21 @@ export function RecurrencesMobileView() {
           <InlineFeedback variant="warning" title="Categorias indisponíveis" message={categoriesError} style={styles.feedback} />
         ) : null}
 
+        {error && fixedCount > 0 ? (
+          <InlineFeedback variant="warning" title="Fixos desatualizados" message={error} style={styles.feedback} />
+        ) : null}
+
         {tracked.unavailable ? (
           <InlineFeedback variant="warning" message="Não foi possível atualizar as cobranças." style={styles.feedback} />
         ) : null}
 
-        {tracked.subscriptions.length > 0 ? (
-          <Section title="Cobranças do Open Finance">
-            <ListSurface>
-              {tracked.subscriptions.map((charge, index) => (
-                <View key={charge.id} style={[styles.row, styles.rowWithMenu, index > 0 && styles.rowBorder]}>
-                  <RowIcon name={charge.source === 'CARD' ? ICONS.card : transactionIcon('EXPENSE', charge.description)} />
-                  <View style={styles.rowText}>
-                    <View style={styles.inline}>
-                      <AppText variant="bodyMedium" numberOfLines={1} style={styles.shrink}>{charge.description}</AppText>
-                      {!charge.sourceAvailable ? <Tag label="desatualizada" dashed /> : null}
-                    </View>
-                    <AppText variant="label" tone="secondary" numberOfLines={1}>
-                      {isInterruptedSubscription(charge)
-                        ? `Última em ${shortDate(charge.lastChargeDate)}`
-                        : `${charge.source === 'CARD' ? 'Cartão' : 'Conta'} ${charge.accountLabel}`}
-                    </AppText>
-                  </View>
-                  <View style={styles.amount}>
-                    <AppText variant="bodyStrong" tone="expense" numeric>
-                      {show(signedMoney(charge.amount, 'EXPENSE', charge.currency))}
-                    </AppText>
-                    <AppText variant="label" tone="secondary" numeric>
-                      {isInterruptedSubscription(charge) ? 'fora do total' : `prevista ${shortDate(charge.nextChargeDate)}`}
-                    </AppText>
-                  </View>
-                  <IconButton name={ICONS.more} label={`Ações de ${charge.description}`} onPress={() => setMenuCharge(charge)} />
-                </View>
-              ))}
-            </ListSurface>
-          </Section>
-        ) : null}
-
-        <Section title="Suas regras">
+        <Section title="Por data">
           <FilterChips options={FILTERS} value={filter} onChange={setFilter} style={styles.filters} />
           {rules}
         </Section>
 
         <AppText variant="label" tone="secondary">
-          As regras criam o lançamento sozinhas na data programada. Toque em uma regra para ver o histórico.
+          Os fixos cadastrados por você criam o lançamento sozinhos na data. Toque em um deles para ver o histórico.
         </AppText>
       </ScrollView>
 
