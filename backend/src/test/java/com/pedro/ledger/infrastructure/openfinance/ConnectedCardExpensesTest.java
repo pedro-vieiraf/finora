@@ -42,18 +42,6 @@ class ConnectedCardExpensesTest {
             "unknown-purchase-date 2026-11");
   }
 
-  @Test
-  void usesTheCardCurrencyForForeignPurchases() {
-    var foreign = new PluggyClient.Transaction("foreign", UUID.randomUUID(), "Loja",
-        Instant.parse("2026-12-03T12:00:00Z"), "USD", new BigDecimal("10.00"), new BigDecimal("55.10"),
-        "DEBIT", "POSTED");
-
-    assertThat(ConnectedCardExpenses.from(List.of(foreign), "BRL", TODAY)).singleElement().satisfies(expense -> {
-      assertThat(expense.amount()).isEqualByComparingTo("55.10");
-      assertThat(expense.currency()).isEqualTo("BRL");
-    });
-  }
-
   private static BigDecimal total(List<ConnectedCardExpenses.Expense> expenses) {
     return expenses.stream().map(ConnectedCardExpenses.Expense::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
   }

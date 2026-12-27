@@ -232,6 +232,17 @@ public final class PluggyClient {
       this(id, accountId, description, date, currencyCode, amount, amountInAccountCurrency, type, status,
           null, null);
     }
+
+    /** Uses the amount converted by the bank; without one, the original amount and currency are kept. */
+    Transaction inCurrency(String accountCurrency) {
+      if (accountCurrency == null || currencyCode == null || accountCurrency.equals(currencyCode)
+          || amount == null || amountInAccountCurrency == null || amountInAccountCurrency.signum() == 0) {
+        return this;
+      }
+      var converted = amount.signum() < 0 ? amountInAccountCurrency.abs().negate() : amountInAccountCurrency.abs();
+      return new Transaction(id, accountId, description, date, accountCurrency, converted,
+          amountInAccountCurrency, type, status, operationType, creditCardMetadata);
+    }
   }
 
   public record CardTransactionMetadata(

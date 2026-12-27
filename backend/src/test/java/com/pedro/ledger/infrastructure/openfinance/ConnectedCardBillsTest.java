@@ -88,4 +88,50 @@ class ConnectedCardBillsTest {
       assertThat(result.openBalance()).isEqualByComparingTo("35.00");
     });
   }
+
+  @Test
+  void convertsForeignChargesToTheCardCurrencyEverywhere() {
+    var store = mock(OpenFinanceImportStore.class);
+    var client = mock(PluggyClient.class);
+    var item = UUID.randomUUID();
+    var card = UUID.randomUUID();
+    var cutoff = LocalDate.parse("2026-10-01");
+    var today = LocalDate.parse("2026-11-22");
+    var now = Instant.parse("2026-11-22T12:00:00Z");
+    when(store.linkedBanks()).thenReturn(List.of(new OpenFinanceImportStore.LinkedBank(UUID.randomUUID(),
+        new OpenFinanceInitialImport.Selection("Banco", item, UUID.randomUUID()), cutoff)));
+    when(client.listCreditCards(item)).thenReturn(List.of(
+        new PluggyClient.CreditAccount(card, "CREDIT_CARD", "BRL", BigDecimal.TEN, null)));
+    when(client.listCardBills(card)).thenReturn(List.of(new PluggyClient.CardBill(
+        "current", "2026-11-26", "2026-11-19", new BigDecimal("55.10"), "BRL", List.of())));
+    when(client.listTransactions(card, cutoff, today.plusMonths(6))).thenReturn(new PluggyClient.TransactionPage(List.of(
+        foreign("billed", card, now, "10.00", "55.10", "POSTED", "current"),
+        foreign("unbilled", card, now, "20.00", "110.20", "PENDING", null),
+        foreign("unconverted", card, now, "7.00", null, "POSTED", "current")), null));
+    var service = new ConnectedCardBills(store, Clock.fixed(now, ZoneOffset.UTC), client);
+
+    var result = service.findAll().getFirst();
+
+    assertThat(result.purchases()).extracting(ConnectedCardBillsTest::money)
+        .containsExactlyInAnyOrder("billed 55.10 BRL", "unbilled 110.20 BRL", "unconverted 7.00 USD");
+    assertThat(result.bills().getFirst().entries()).extracting(ConnectedCardBillsTest::money)
+        .containsExactly("billed 55.10 BRL", "unconverted 7.00 USD");
+    assertThat(service.confirmedCharges().get(card)).extracting(ConnectedCardBillsTest::money)
+        .containsExactly("billed 55.10 BRL", "unconverted 7.00 USD");
+    assertThat(result.expenses()).extracting(e -> e.id() + " " + e.amount() + " " + e.currency())
+        .containsExactly("billed 55.10 BRL", "unbilled 110.20 BRL", "unconverted 7.00 USD");
+    assertThat(result.forecasts()).singleElement()
+        .satisfies(forecast -> assertThat(forecast.total()).isEqualByComparingTo("110.20"));
+  }
+
+  private static String money(ConnectedCardBills.Entry entry) {
+    return entry.id() + " " + entry.amount() + " " + entry.currency();
+  }
+
+  private static PluggyClient.Transaction foreign(String id, UUID card, Instant date, String amount,
+      String converted, String status, String billId) {
+    return new PluggyClient.Transaction(id, card, id, date, "USD", new BigDecimal(amount),
+        converted == null ? null : new BigDecimal(converted), "DEBIT", status, null,
+        new PluggyClient.CardTransactionMetadata(billId, 1, 1, null, "SINGLE"));
+  }
 }

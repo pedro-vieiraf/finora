@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class TrackedSubscriptions {
 
+  private static final String TOTALS_CURRENCY = "BRL";
   private static final ZoneId DISPLAY_ZONE = ZoneId.of("America/Sao_Paulo");
   private final JdbcTemplate jdbc;
   private final ConnectedCardBills cardBills;
@@ -56,7 +57,23 @@ public class TrackedSubscriptions {
             .map(entry -> new Charge(entry.id(), card.id(), entry.description(), entry.amount().abs(),
                 entry.currency() == null ? bill.currency() : entry.currency(), entry.date(), card.bankName())))
         .findFirst()).orElseThrow(TrackedSubscriptions::missingCharge);
+    if (TOTALS_CURRENCY.equals(charge.currency())) {
+      convertSavedCurrency(charge);
+    }
     track("CARD", charge);
+  }
+
+  /** Card charges used to be saved in the purchase currency; the converted charge replaces that entry. */
+  private void convertSavedCurrency(Charge charge) {
+    var merchant = merchantKey(charge.description());
+    jdbc.update("""
+        UPDATE open_finance_tracked_subscriptions
+        SET currency = ?, initial_amount = ?, initial_date = ?
+        WHERE source = 'CARD' AND account_ref = ? AND merchant_key = ? AND currency <> ?
+          AND NOT EXISTS (SELECT 1 FROM open_finance_tracked_subscriptions
+            WHERE source = 'CARD' AND account_ref = ? AND merchant_key = ? AND currency = ?)
+        """, charge.currency(), charge.amount(), dateOf(charge), charge.accountRef(), merchant,
+        charge.currency(), charge.accountRef(), merchant, charge.currency());
   }
 
   public void remove(UUID id) {
@@ -90,7 +107,8 @@ public class TrackedSubscriptions {
       boolean available = bank || loadedCharges.containsKey(item.accountRef());
       var summary = summarize(item, charges, today, available);
       if (!bank && summary.lastChargeId() != null && (summary.lastChargeDate().isAfter(item.initialDate())
-          || summary.amount().compareTo(item.initialAmount()) != 0)) {
+          || summary.amount().compareTo(item.initialAmount()) != 0
+          || !summary.currency().equals(item.currency()))) {
         rememberCardCharge(item, summary);
       }
       return summary;
@@ -101,10 +119,15 @@ public class TrackedSubscriptions {
     // The anchor day is the original billing day. The stored date and amount are the
     // latest known charge and serve as a fallback whenever the provider is unavailable.
     jdbc.update("""
-        UPDATE open_finance_tracked_subscriptions
-        SET initial_amount = ?, initial_date = ?
+        UPDATE open_finance_tracked_subscriptions tracked
+        SET initial_amount = ?, initial_date = ?, currency = ?
         WHERE id = ? AND initial_date = ? AND initial_amount = ?
-        """, summary.amount(), summary.lastChargeDate(), item.id(), item.initialDate(), item.initialAmount());
+          AND NOT EXISTS (SELECT 1 FROM open_finance_tracked_subscriptions other
+            WHERE other.id <> tracked.id AND other.source = tracked.source
+              AND other.account_ref = tracked.account_ref AND other.merchant_key = tracked.merchant_key
+              AND other.currency = ?)
+        """, summary.amount(), summary.lastChargeDate(), summary.currency(), item.id(), item.initialDate(),
+        item.initialAmount(), summary.currency());
   }
 
   private List<Charge> bankCharges(Tracked item) {
@@ -147,7 +170,7 @@ public class TrackedSubscriptions {
   static Subscription summarize(Tracked tracked, List<Charge> charges, LocalDate today, boolean available) {
     var last = charges.stream()
         .filter(charge -> tracked.accountRef().equals(charge.accountRef())
-            && tracked.currency().equals(charge.currency())
+            && (tracked.currency().equals(charge.currency()) || TOTALS_CURRENCY.equals(charge.currency()))
             && tracked.merchantKey().equals(merchantKey(charge.description()))
             && !dateOf(charge).isBefore(tracked.initialDate()) && !dateOf(charge).isAfter(today))
         .max(Comparator.comparing(Charge::date).thenComparing(Charge::id));
@@ -155,7 +178,8 @@ public class TrackedSubscriptions {
     var nextMonth = YearMonth.from(lastDate).plusMonths(1);
     var next = nextMonth.atDay(Math.min(tracked.anchorDay(), nextMonth.lengthOfMonth()));
     return new Subscription(tracked.id(), tracked.description(), tracked.source(),
-        last.map(Charge::accountLabel).orElse(tracked.accountLabel()), tracked.currency(),
+        last.map(Charge::accountLabel).orElse(tracked.accountLabel()),
+        last.map(Charge::currency).orElse(tracked.currency()),
         last.map(Charge::amount).orElse(tracked.initialAmount()), lastDate, next,
         last.map(Charge::id).orElse(null), available);
   }
