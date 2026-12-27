@@ -61,6 +61,55 @@ export function findBillPaymentIds(
   return ids;
 }
 
+export type CardDetails = {
+  id: string;
+  name: string;
+  chargeId: string;
+  installment: string | null;
+  /** Se a cobrança pode ser adicionada aos fixos. */
+  canTrack: boolean;
+};
+
+/** Movimentação exibida em Transações: da conta ou, com `card`, de um cartão conectado. */
+export type ListedTransaction = Transaction & { card?: CardDetails };
+
+/** Meia-noite UTC é só uma data. Ao meio-dia, ela cai no mesmo dia no Brasil. */
+function keepBankDay(date: string) {
+  return date.replace(/T00:00(:00(\.0+)?)?Z$/, 'T12:00:00Z');
+}
+
+/** Compras (positivas) e estornos (negativos), cada parcela no próprio mês. */
+export function toCardTransactions(cards: readonly OpenFinanceCard[]): ListedTransaction[] {
+  return cards.flatMap((card) => {
+    const purchases = new Map((card.purchases ?? []).map((entry) => [entry.id, entry]));
+    return (card.expenses ?? []).map((expense): ListedTransaction => {
+      const { installmentNumber, totalInstallments, subscriptionEligible } = purchases.get(expense.id) ?? {};
+      return {
+        id: `${card.id}:${expense.id}`,
+        accountId: card.id,
+        destinationAccountId: null,
+        categoryId: CARD_SPENDING_CATEGORY.id,
+        amount: expense.amount,
+        currency: expense.currency ?? 'BRL',
+        description: expense.description ?? (expense.amount < 0 ? 'Estorno' : 'Compra no cartão'),
+        timestamp: keepBankDay(expense.date),
+        source: 'OPEN_FINANCE',
+        type: 'EXPENSE',
+        recurrenceId: null,
+        occurrenceDate: null,
+        card: {
+          id: card.id,
+          name: card.bankName,
+          chargeId: expense.id,
+          installment: installmentNumber && totalInstallments && totalInstallments > 1
+            ? `parcela ${installmentNumber}/${totalInstallments}` : null,
+          canTrack: subscriptionEligible === true,
+        },
+      };
+    });
+  });
+}
+
 /**
  * Base dos totais de receitas e despesas: a compra no cartão é a despesa e o
  * pagamento da fatura só quita a dívida. Não use para listar o extrato.
@@ -69,22 +118,6 @@ export function toSpendingTransactions(
   transactions: readonly Transaction[],
   cards: readonly OpenFinanceCard[],
   billPaymentIds: ReadonlySet<string>,
-): Transaction[] {
-  return [
-    ...transactions.filter(({ id }) => !billPaymentIds.has(id)),
-    ...cards.flatMap((card) => (card.expenses ?? []).map((expense): Transaction => ({
-      id: `${card.id}:${expense.id}`,
-      accountId: card.id,
-      destinationAccountId: null,
-      categoryId: CARD_SPENDING_CATEGORY.id,
-      amount: expense.amount,
-      currency: expense.currency ?? 'BRL',
-      description: expense.description,
-      timestamp: expense.date,
-      source: 'OPEN_FINANCE',
-      type: 'EXPENSE',
-      recurrenceId: null,
-      occurrenceDate: null,
-    }))),
-  ];
+): ListedTransaction[] {
+  return [...transactions.filter(({ id }) => !billPaymentIds.has(id)), ...toCardTransactions(cards)];
 }

@@ -879,7 +879,7 @@ export function DesktopAccountDetails() {
           <View style={styles.typeField}>
             <Text style={styles.filterLabel}>Tipo</Text>
             <View style={styles.typeGroup}>
-              {TYPE_OPTIONS.map((option) => {
+              {TYPE_OPTIONS.filter(({ value }) => value !== 'card').map((option) => {
                 const isSelected = type === option.value;
 
                 return (

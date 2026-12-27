@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { OpenFinanceCard } from '../services/open-finance-card-bills-api.ts';
 import type { Transaction } from '../services/transactions-api.ts';
-import { findBillPaymentDebits, findBillPaymentIds, toSpendingTransactions } from './card-spending.ts';
+import { findBillPaymentDebits, findBillPaymentIds, toCardTransactions, toSpendingTransactions } from './card-spending.ts';
 
 const categories = [
   { id: 'fatura', name: 'pagamento de fatura' },
@@ -81,4 +81,27 @@ test('lista débitos marcados como fatura ou descritos assim, sem os categorizad
     debit('mercado', { description: 'MERCADO' }),
   ], categories);
   assert.deepEqual(debits.map(({ id }) => id), ['descrito', 'marcado']);
+});
+
+test('compra datada à meia-noite UTC fica no dia informado pelo banco, em qualquer fuso', () => {
+  const expense = (date: string) => ({ id: date, date, description: 'Loja', amount: 10, currency: 'BRL' });
+  const listed = toCardTransactions([card({
+    expenses: [expense('2026-12-01T00:00:00Z'), expense('2026-12-01T00:00:00.000Z'), expense('2026-12-01T02:30:00Z')],
+  })]);
+  assert.deepEqual(listed.map(({ timestamp }) => timestamp),
+    ['2026-12-01T12:00:00Z', '2026-12-01T12:00:00Z', '2026-12-01T02:30:00Z']);
+});
+
+test('lista as mesmas compras e estornos do total, com cartão e parcela', () => {
+  const source = card({
+    purchases: [{
+      id: 'compra', date: '2026-11-03T12:00:00Z', description: 'Loja', direction: 'DEBIT', amount: 100, currency: 'BRL',
+      installmentNumber: 2, totalInstallments: 6, subscriptionEligible: false,
+    }],
+  });
+  const listed = toCardTransactions([source]);
+  assert.deepEqual(listed, toSpendingTransactions([], [source], new Set()));
+  assert.deepEqual(listed.map(({ timestamp, card: details }) => [timestamp.slice(0, 7), details?.name, details?.installment]),
+    [['2026-12', 'Banco', 'parcela 2/6'], ['2026-12', 'Banco', null]]);
+  assert.equal(listed[0].card?.canTrack, false);
 });

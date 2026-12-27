@@ -31,6 +31,7 @@ import { useFeedback } from '@/contexts/feedback-context';
 import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useDashboard, type DashboardBill } from '@/hooks/use-dashboard';
+import { transactionsShortcut, type TransactionsShortcutType } from '@/hooks/use-transactions-shortcut';
 import type { ProjectedAgendaItem } from '@/utils/dashboard-agenda';
 import { maskMoney } from '@/utils/privacy';
 
@@ -85,14 +86,16 @@ export function DashboardView({ variant }: { variant: Variant }) {
   );
 
   const result = data.summary.result;
+  const openTransactions = (type: TransactionsShortcutType) =>
+    router.navigate(transactionsShortcut(type, data.selectedMonth));
   const figures = (
     <MonthFigures
       large={desktop}
       framed={!desktop}
       style={desktop ? styles.figuresDesktop : styles.figuresMobile}
       figures={[
-        { label: 'Entrou', value: show(money(data.summary.income)), tone: 'income' },
-        { label: 'Saiu', value: show(money(data.summary.expense)), tone: 'expense' },
+        { label: 'Entrou', value: show(money(data.summary.income)), tone: 'income', onPress: () => openTransactions('INCOME') },
+        { label: 'Saiu', value: show(money(data.summary.expense)), tone: 'expense', onPress: () => openTransactions('EXPENSE') },
         { label: 'Sobrou no mês', value: show(`${result < 0 ? '− ' : ''}${money(result)}`), tone: result < 0 ? 'expense' : 'default' },
       ]}
     />

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CardPurchasesSection } from '@/components/transactions/card-purchases-section';
+import { TrackSubscriptionButton } from '@/components/recurrences/track-subscription-button';
 import { TransactionFormModal, type TransactionFormMode } from '@/components/transactions/transaction-form-modal';
 import { AppText } from '@/components/ui/app-text';
 import {
@@ -27,18 +27,21 @@ import { usePrivacy } from '@/contexts/privacy-context';
 import { useAppTheme } from '@/contexts/theme-context';
 import { useCardSpending } from '@/hooks/use-card-spending';
 import { useOperationalTransactions } from '@/hooks/use-operational-transactions';
+import { useTransactionsShortcut } from '@/hooks/use-transactions-shortcut';
 import { getAccounts, type Account } from '@/services/accounts-api';
 import { getCategories, type Category } from '@/services/categories-api';
 import type { TransactionType } from '@/services/transactions-api';
+import type { ListedTransaction } from '@/utils/card-spending';
 import { filterTransactionsByMonth, summarizeTransactions } from '@/utils/financial-summary';
 import { maskMoney } from '@/utils/privacy';
 import { describeTransaction } from '@/utils/transaction-display';
 import { sortTransactionsByTimestampDescending } from '@/utils/transaction-sort';
 
-type Filter = 'ALL' | TransactionType;
+type Filter = 'ALL' | 'CARD' | TransactionType;
 
 const FILTERS: { label: string; value: Filter }[] = [
   { label: 'Todas', value: 'ALL' },
+  { label: 'Cartão', value: 'CARD' },
   { label: 'Receitas', value: 'INCOME' },
   { label: 'Despesas', value: 'EXPENSE' },
   { label: 'Transferências', value: 'TRANSFER' },
@@ -68,7 +71,9 @@ export function TransactionsMobileView() {
     refreshTransactions,
   } = useOperationalTransactions();
 
-  const { cards, cardsError, refreshCards, spendingTransactions, billPaymentIds, cardNotice } = useCardSpending(transactions);
+  const {
+    refreshCards, cardTransactions, spendingTransactions, billPaymentIds, cardNotice,
+  } = useCardSpending(transactions);
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -76,9 +81,16 @@ export function TransactionsMobileView() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [screenError, setScreenError] = useState<string | null>(null);
   const [form, setForm] = useState<{ mode: TransactionFormMode; id: string | null } | null>(null);
+
+  useTransactionsShortcut((type, offset) => {
+    setFilter(type);
+    setMonthOffset(offset);
+    setQuery('');
+  });
 
   const load = useCallback(async () => {
     setScreenError(null);
@@ -121,14 +133,14 @@ export function TransactionsMobileView() {
   const rows = useMemo(() => {
     const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
     const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-    return sortTransactionsByTimestampDescending(transactions)
+    return sortTransactionsByTimestampDescending<ListedTransaction>([...transactions, ...cardTransactions])
       .map((transaction) => ({
         transaction,
         date: localDateKey(transaction.timestamp),
         ...describeTransaction(transaction, accountNames, categoryNames, billPaymentIds.has(transaction.id)),
       }))
       .filter((row) => row.date.startsWith(monthKey));
-  }, [accounts, billPaymentIds, categories, monthKey, transactions]);
+  }, [accounts, billPaymentIds, cardTransactions, categories, monthKey, transactions]);
 
   const summary = useMemo(
     () =>
@@ -146,8 +158,8 @@ export function TransactionsMobileView() {
     const search = normalize(query);
     const visible = rows.filter(
       (row) =>
-        (filter === 'ALL' || row.transaction.type === filter) &&
-        (!search || normalize(`${row.title} ${row.transaction.description ?? ''} ${row.detail}`).includes(search)),
+        (filter === 'ALL' || (filter === 'CARD' ? !!row.transaction.card : row.transaction.type === filter)) &&
+        (!search || normalize(`${row.title} ${row.transaction.description ?? ''} ${row.detail} ${row.transaction.card?.name ?? ''}`).includes(search)),
     );
     const grouped: { date: string; rows: typeof visible }[] = [];
     for (const row of visible) {
@@ -213,6 +225,36 @@ export function TransactionsMobileView() {
               ...(row.transaction.pending ? [{ label: 'pendente', dashed: true }] : []),
               ...(row.transaction.recurrenceId ? [{ label: 'fixo' }] : []),
             ];
+            const { card } = row.transaction;
+            if (card) {
+              const expanded = expandedId === row.transaction.id;
+              const refund = row.transaction.amount < 0;
+              return (
+                <View key={row.transaction.id}>
+                  <TransactionRow
+                    first={index === 0}
+                    title={row.title}
+                    detailTag={card.name}
+                    detail={card.installment ?? (refund ? 'Estorno' : '')}
+                    amount={row.transaction.amount}
+                    currency={row.transaction.currency}
+                    type={refund ? 'INCOME' : 'EXPENSE'}
+                    iconName={ICONS.card}
+                    onPress={card.canTrack ? () => setExpandedId(expanded ? null : row.transaction.id) : undefined}
+                  />
+                  {expanded ? (
+                    <View style={styles.track}>
+                      <AppText variant="label" tone="secondary">Esta cobrança se repete todo mês?</AppText>
+                      <TrackSubscriptionButton
+                        charge={{ source: 'CARD', cardId: card.id, chargeId: card.chargeId }}
+                        description={row.title}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            }
+            const billPayment = billPaymentIds.has(row.transaction.id);
             return (
               <TransactionRow
                 key={row.transaction.id}
@@ -221,7 +263,9 @@ export function TransactionsMobileView() {
                 detail={row.detail}
                 amount={row.transaction.amount}
                 currency={row.transaction.currency}
-                type={row.transaction.type}
+                // Sai da conta, mas não é despesa: aparece sem a cor de gasto.
+                type={billPayment ? 'TRANSFER' : row.transaction.type}
+                direction={billPayment ? 'out' : undefined}
                 iconName={transactionIcon(row.transaction.type, row.categoryName)}
                 tags={tags.length > 0 ? tags : undefined}
                 onPress={() => setForm({ mode: 'edit', id: row.transaction.id })}
@@ -301,18 +345,6 @@ export function TransactionsMobileView() {
           })}
         </ScrollView>
 
-        {filter === 'ALL' || filter === 'EXPENSE' ? (
-          <CardPurchasesSection
-            cards={cards}
-            error={cardsError}
-            matches={(entry, card) =>
-              !!entry.date &&
-              localDateKey(entry.date).startsWith(monthKey) &&
-              normalize(`${entry.description ?? ''} ${card.bankName}`).includes(normalize(query))
-            }
-          />
-        ) : null}
-
         {list}
       </ScrollView>
 
@@ -374,6 +406,7 @@ function makeStyles(colors: Palette) {
     group: { marginBottom: space.xl },
     groupHeading: { marginBottom: space.sm },
     status: { alignItems: 'center', gap: space.md, paddingVertical: space.page },
+    track: { gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.md },
     link: { marginTop: space.sm, alignSelf: 'flex-start' },
   });
 }
