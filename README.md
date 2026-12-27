@@ -2,7 +2,7 @@
 
 Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, and an Expo client for mobile and web. It combines manual accounts, recurring transactions, and credit card invoices with optional Open Finance sync through Pluggy.
 
-**Latest release · [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0)**
+**Latest release · [v2.5.0](https://github.com/pedro-vieiraf/finora/tree/v2.5.0)**
 
 ## Backend engineering highlights
 
@@ -15,9 +15,9 @@ Finora is a personal finance app with a Java 21 / Spring Boot API, PostgreSQL, a
 | Area | Features |
 | --- | --- |
 | Accounts | Create and manage manual accounts, distinguish them from connected accounts, and view balances and transaction history. |
-| Transactions | Record income, expenses, and internal transfers. Organize transactions with categories and edit manual entries. |
+| Transactions | Record income, expenses, and internal transfers. See account activity and connected card purchases in one monthly list. Organize transactions with categories and edit manual entries. |
 | Recurring transactions | Schedule recurring income and expenses and review upcoming commitments. |
-| Credit cards | Record manual purchases and installments, review invoices, and register invoice payments. |
+| Credit cards | Record manual purchases and installments, review invoices, and register invoice payments. Open each connected card bill to see its status and entries. |
 | Open Finance | Import posted transactions from a starting date, synchronize balances and transactions, and reconcile reviewed internal transfers. |
 | Dashboard | Review balances, spending, upcoming commitments, and card bills. Select a month in the six-month invoice chart to see its purchases, installments, and credits. |
 
@@ -183,6 +183,7 @@ The automated checks cover financial rules, balance concurrency, REST and persis
 
 ## Releases and license
 
+- [v2.5.0](https://github.com/pedro-vieiraf/finora/tree/v2.5.0) lists card purchases with account transactions, adds a page for each connected card bill, and counts foreign card charges in reais.
 - [v2.4.0](https://github.com/pedro-vieiraf/finora/tree/v2.4.0) redesigns every screen with light and dark themes, renames subscriptions to Fixos, and shows the hide-values button at the top of the main screens.
 - [v2.3.0](https://github.com/pedro-vieiraf/finora/tree/v2.3.0) counts connected card purchases as expenses, keeps bill payments out of spending, and moves cards to the mobile tab bar.
 - [v2.1.0](https://github.com/pedro-vieiraf/finora/tree/v2.1.0) adds authenticated hosting with Neon and Render, direct Android APK installation, and an itemized monthly invoice chart.
