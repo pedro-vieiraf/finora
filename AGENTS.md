@@ -1,22 +1,32 @@
 # AGENTS.md — Finora
 
 ## Projeto
-- Aplicativo pessoal de finanças, mobile-only e sem publicação planejada.
-- Backend: Java 21, Spring Boot, Maven e PostgreSQL.
-- Frontend: React Native, Expo e TypeScript.
-- Priorize as convenções e a arquitetura já existentes no repositório; não introduza padrões ou dependências sem justificar.
+- App pessoal de finanças do Pedro, usado de verdade com dados bancários reais via Open Finance (Pluggy). Também é portfólio: o repositório é público.
+- Uso principal no Android, por APK instalado direto. A web, com layout desktop em `frontend/src/components/desktop`, também é mantida. Não há publicação em loja planejada.
+- Backend: Java 21, Spring Boot, Maven e PostgreSQL. Frontend: React Native, Expo e TypeScript.
+- Produção: API no Render e banco no Neon. Local: `docker compose up -d --build`.
+- O README descreve funcionalidades, configuração, deploy e rotas. `docs/specification` é a visão original do produto, não o estado atual.
 
-## Regras de trabalho
-- Antes de agir, inspecione apenas os arquivos necessários para a tarefa.
-- Faça uma tarefa por vez e mantenha as alterações estritamente dentro do escopo solicitado.
-- Explique brevemente o diagnóstico e o plano antes de mudanças que afetem vários arquivos ou camadas.
-- Não altere arquivos, banco de dados, migrations, dependências ou configuração fora do escopo autorizado.
-- Nunca leia, exponha ou modifique segredos, tokens ou credenciais. Preserve arquivos `.env`.
-- Preserve alterações preexistentes no working tree. Não descarte, sobrescreva ou reorganize trabalho não relacionado.
-- Não execute `git add`, `commit`, `checkout`, `reset`, `clean`, rebase ou push sem autorização explícita.
-- Não execute migrations nem comandos destrutivos no banco sem autorização explícita.
-- Não invente resultados de testes. Informe exatamente quais comandos foram executados e quais testes passaram, falharam ou não foram executados.
-- Ao concluir, apresente resumo, arquivos alterados, testes executados e limitações conhecidas.
+## Como trabalhar com o Pedro
+- Converse em português, de forma direta. Pedro programa em Java: explique arquitetura e trade-offs antes dos detalhes.
+- Antes de mudanças que afetem várias camadas, apresente em poucas linhas o problema, o fluxo e a escolha recomendada. Mudanças pequenas e claras podem ir direto, com um resumo do que mudou no final.
+- Resolva o que foi pedido com a menor mudança completa, incluindo chamadores e testes afetados. Problemas fora do escopo: avise, não corrija.
+- Siga a arquitetura e as convenções existentes. Dependência nova só com justificativa e aprovação.
+- Ao concluir, diga o que mudou, quais verificações rodaram, com o resultado, e o que não foi testado. Nunca invente resultados.
+
+## Git e PRs
+- Não faça commit, push, PR, merge ou tag sem pedido. Um pedido de commit ou PR já autoriza os passos necessários para ele, como criar a branch e o `git add`. Merge e tag precisam de pedido próprio.
+- Preserve alterações que você não fez. Comandos que descartam trabalho ou reescrevem histórico (`reset --hard`, `clean`, rebase, force push) exigem autorização explícita.
+- Fluxo: a `develop` sai da `main`, e as branches de trabalho saem da `develop` atualizada e voltam para ela por PR. A `main` recebe só PRs da `develop`. Se a `develop` estiver atrás da `main`, avise antes de criar a branch.
+- Use o tipo como prefixo da branch: `feat/nome`, `fix/nome`, `docs/nome`.
+- Commits e títulos de PR em inglês, no padrão Conventional Commits, com escopo quando ajudar: `fix(backend): ...`.
+- Não inclua linhas de coautoria de IA nem "Generated with" em commits e PRs.
+- Em releases, atualize `version` e `versionCode` em `frontend/app.json` e a lista de versões do README.
+
+## Segurança e dados
+- Nunca leia, exponha ou modifique segredos, incluindo arquivos `.env` e `~/.config/finora`. Não coloque dados financeiros reais em testes, logs, commits ou PRs.
+- Não execute mudanças de esquema nem comandos destrutivos no banco sem autorização explícita. Isso inclui `docker compose down -v`, que apaga o banco local.
+- Não há ferramenta de migrations. Localmente, o Hibernate (`ddl-auto=update`) e o `schema.sql` atualizam o banco. No Neon, nada é automático: avise quando uma mudança exigir alterar o esquema em produção.
 
 ## Regras de domínio financeiro
 - Use `BigDecimal` para valores monetários; não use `float` ou `double` para cálculos financeiros.
@@ -32,21 +42,25 @@
 - Exclusões e cancelamentos devem respeitar o histórico/audit trail e as regras existentes para transações relacionadas a contas excluídas.
 - Não altere essas regras de negócio por inferência. Se houver ambiguidade, apresente a dúvida antes de implementar.
 
-## Qualidade e validação
-- Siga a separação de responsabilidades e os padrões já adotados entre domínio, aplicação, infraestrutura e apresentação.
-- Prefira mudanças pequenas e reutilização coerente; evite duplicação e abstrações desnecessárias.
-- Atualize ou crie testes para o comportamento alterado.
-- Execute primeiro os testes mais específicos e, quando viável, a suíte relevante.
-- Se a suíte completa estiver bloqueada por falhas preexistentes ou dependências externas, identifique o bloqueio e não o atribua às mudanças sem evidência.
-- Não amplie o escopo para corrigir problemas preexistentes sem autorização.
+## Arquitetura
+- Backend em `backend/src/main/java/com/pedro/ledger`: regras e interfaces de repositório em `domain`, casos de uso em `application`, REST, persistência, agendamento e Pluggy em `infrastructure`.
+- `Money` encapsula `BigDecimal` e moeda. `TransactionProcessor` aplica, ajusta e estorna efeitos no saldo. Operações que alteram saldo usam bloqueio pessimista da conta.
+- Frontend em `frontend/src`: rotas em `app`, cliente HTTP e contratos em `services`, estado em `contexts`, cálculo e formatação em `utils`.
+- `ConnectedCardExpenses` calcula os gastos dos cartões conectados, e `frontend/src/utils/card-spending.ts` é a regra única que os combina com o extrato. Não duplique esse cálculo.
+- Leia `frontend/AGENTS.md` antes de alterar o frontend: ele cobre Expo e diretrizes visuais.
+- Código e identificadores em inglês. Textos da interface em português.
 
+## Verificação
+Atualize ou crie testes para o comportamento alterado. Rode primeiro os mais específicos e, antes de concluir, a suíte da parte alterada:
 
-## Contexto para a evolução da v1.0 para a v2.0
+```bash
+# Backend, a partir de backend/ (requer Java 21 e Docker em execução)
+mvn -B verify
 
-- O Finora é um app pessoal de gestão financeira. A v1.0 cobre os fluxos manuais. A v2.0 integra Open Finance via Pluggy. O README da raiz cobre a arquitetura, a configuração local e os fluxos atuais.
-- Backend em `backend/src/main/java/com/pedro/ledger`. Os controladores REST e DTOs ficam em `infrastructure/web`, os serviços que coordenam os casos de uso em `application` e as regras e interfaces de repositório em `domain`. Os adaptadores de persistência em `infrastructure/persistence` usam mapeadores, entidades e Spring Data JPA. O PostgreSQL tem seu esquema em `backend/src/main/resources/schema.sql`.
-- Contas, categorias, transações, recorrências e cartões têm módulos próprios. `Money` encapsula `BigDecimal` e moeda. `TransactionApplicationService` coordena a persistência e `TransactionProcessor` aplica, ajusta e estorna os efeitos no saldo. Transferências internas movimentam duas contas. O estorno registra `REVERSED` e segue as regras de contas inativas. As operações que alteram saldo usam bloqueio pessimista de conta.
-- `RecurrenceScheduler`, `RecurrenceApplicationService` e `RecurrenceProcessor` são as entradas para a geração de lançamentos recorrentes. O fluxo de cartão separa cartão, compra, parcela, fatura e pagamento. `CreditCardPurchaseApplicationService` trata compras e `CreditCardInvoiceApplicationService` debita a conta no pagamento da fatura.
-- `TransactionSource` já distingue `MANUAL` e `OPEN_FINANCE`. O domínio já tem proteção contra edição de importadas, e o contrato TypeScript já representa a origem. A integração com instituições e a ingestão automática estão em infrastructure/openfinance. `ConnectedCardExpenses` calcula os gastos dos cartões conectados, e `frontend/src/utils/card-spending.ts` é a regra única que combina esses gastos com o extrato nos totais. Qualquer mudança na forma de aplicar o saldo em uma importação deve respeitar as regras financeiras acima e ser definida antes da implementação.
-- Frontend em `frontend/src`, com React Native, Expo Router e TypeScript. Rotas e navegação ficam em `app`, o cliente HTTP e os contratos REST em `services`, os provedores de estado em `contexts`, o comportamento reutilizável em `hooks` e as funções de cálculo e formatação em `utils`. O layout raiz monta os provedores. O código atual também contém uma camada desktop em `components/desktop`, selecionada no layout raiz, embora o escopo do produto seja mobile. Consulte `frontend/AGENTS.md` antes de alterar APIs do Expo.
-- Para mudanças no backend, procure os testes por módulo em `backend/src/test/java`, incluindo domínio, serviços, persistência, REST e integração. Para mudanças no frontend, confira os `*.test.ts` e o script `test` em `frontend/package.json`, que executa uma lista explícita de arquivos.
+# Frontend, a partir de frontend/
+node --experimental-strip-types --test "src/**/*.test.ts"
+npx tsc --noEmit
+npm run lint
+```
+
+`npm test` roda só uma lista fixa de arquivos e deixa parte dos testes de fora. Se algo falhar por causa preexistente ou externa, mostre a evidência.
